@@ -17,6 +17,17 @@ The system SHALL keep, per provider, the latest prices in the Workers KV namespa
 - **WHEN** the Mi Hong and SJC boards are broadcast
 - **THEN** the keys `latest:mihong` and `latest:sjc` are written
 
+### Requirement: Write only on a move
+The system SHALL write a provider's record only when one of that provider's prices moved, so `savedAt` is the time of its last move; the records of providers whose prices did not move are not written, and a call where nothing moved writes nothing.
+
+#### Scenario: Only the moved provider
+- **WHEN** a broadcast of SJC and DOJI runs and only SJC's buy price moved
+- **THEN** `latest:sjc` is written and `latest:doji` keeps its record and `savedAt`
+
+#### Scenario: No write without a move
+- **WHEN** POST `/notify` is called twice and no price moved in between
+- **THEN** the second call writes nothing and `savedAt` keeps the time of the first
+
 ### Requirement: Last different price
 The system SHALL compare each new buy and sell price with the stored one: when it differs, the stored price becomes the previous one and the new price is stored; when it is equal or missing (null), the stored values are kept. The change of a price SHALL be the current minus the previous price, or none when there is no previous price or they are equal.
 
@@ -26,7 +37,7 @@ The system SHALL compare each new buy and sell price with the stored one: when i
 
 #### Scenario: Unchanged keeps the change
 - **WHEN** the buy is 134800000 again
-- **THEN** the change is still +500000 and the record is unchanged
+- **THEN** the change is still +500000 and nothing is written
 
 #### Scenario: Second move
 - **WHEN** the buy then becomes 134600000
@@ -52,7 +63,7 @@ The system SHALL add `buyChange` and `sellChange` (VND, or null) to each quote o
 
 #### Scenario: Saved by the API
 - **WHEN** an authorized client sends GET `/prices` twice after a price moved
-- **THEN** the first call writes the new price with the old one as its baseline, both answers show the change, and the second call writes nothing new
+- **THEN** the first call writes the new price with the old one as its baseline, both answers show the change, and the second call writes nothing
 
 ### Requirement: Storage never blocks
 The system SHALL send the boards even when KV cannot be read or written, without changes, logging the failure by error code only. Without a `PRICES` binding no change is shown.

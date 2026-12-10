@@ -63,7 +63,7 @@ A provider that does not answer with usable data throws `502 PROVIDER_ERROR` (`{
 `services/price-change.service.ts` (pure) and `trackChanges` in `gold-price.service.ts`. The latest prices of each provider are kept in Workers KV (`PRICES`, key `latest:<provider>`): per quote label `buy`, `sell` and the previous **different** values `buyPrev` / `sellPrev`. Rule ("last different price"): a price that moved becomes the stored one and the old one its baseline; an equal or missing price keeps both, so a change stays shown until the next move. The change is current minus baseline, shown after the price as `(+0,5)` / `(−0,2)` in millions (`formatChange`; Telegram cannot colour text, so no colours or icons).
 
 - Saved by every message: `broadcast` (POST `/notify`, the cron, the Apps Script pushes) and a button press. The rule is idempotent, so the cron's parallel chat and group broadcasts agree.
-- `GET /prices` and `/prices/{provider}` add `buyChange` / `sellChange` and save the prices too, like a message (nothing is written while the prices are unchanged).
+- `GET /prices` and `/prices/{provider}` add `buyChange` / `sellChange` and save the prices too, like a message. Only the providers whose prices moved are written (one key each); the others keep their record, so `savedAt` is the time of that provider's last move and a call where nothing moved writes nothing.
 - KV is never a blocker: a read or write failure is logged by code and the message goes without changes; without the binding no change is shown.
 
 ## Destinations

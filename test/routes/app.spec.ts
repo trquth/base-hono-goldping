@@ -134,6 +134,10 @@ describe('price changes', () => {
     expect(chat.sent[0]).toContain('<i>Mua</i> <b>150 tr</b> (+0,5)')
     expect(history.records.get('mihong')!.quotes.SJC).toMatchObject({ buy: 150_000_000, buyPrev: 149_500_000 })
     expect([...history.records.keys()].sort()).toEqual(['doji', 'mihong', 'pnj'])
+    // Nothing moved since: a second /notify writes no provider.
+    const writes = history.writes
+    expect((await post('/notify', {})).status).toBe(200)
+    expect(history.writes).toBe(writes)
   })
 })
 

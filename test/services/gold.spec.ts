@@ -83,6 +83,20 @@ describe('price changes in the message', () => {
 describe('broadcast with saved prices', () => {
   const sjc = (buy: number) => new InMemoryGoldPriceRepository('sjc', board('sjc', { quotes: [{ label: 'SJC', emoji: '🥇', buy, sell: 152_000_000 }] }))
 
+  it('writes only the providers whose prices moved', async () => {
+    const history = new InMemoryPriceHistoryRepository()
+    const old = (buy: number) => ({ savedAt: '2026-12-10T00:00:00.000Z', quotes: { SJC: { buy, sell: 152_000_000, buyPrev: null, sellPrev: null } } })
+    history.records.set('sjc', old(149_500_000))
+    history.records.set('doji', old(150_000_000))
+    const doji = new InMemoryGoldPriceRepository('doji', board('doji', { quotes: [{ label: 'SJC', emoji: '🥇', buy: 150_000_000, sell: 152_000_000 }] }))
+    const chat = new InMemoryNotificationRepository('chat')
+    await broadcast([sjc(150_000_000), doji], chat, history)
+    expect(history.writes).toBe(1)
+    expect(history.records.get('sjc')!.quotes.SJC).toMatchObject({ buy: 150_000_000, buyPrev: 149_500_000 })
+    expect(history.records.get('sjc')!.savedAt).not.toBe('2026-12-10T00:00:00.000Z')
+    expect(history.records.get('doji')).toEqual(old(150_000_000))
+  })
+
   it('saves the prices, then shows how they moved on the next broadcast', async () => {
     const history = new InMemoryPriceHistoryRepository()
     const chat = new InMemoryNotificationRepository('chat')

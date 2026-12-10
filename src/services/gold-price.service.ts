@@ -21,9 +21,10 @@ export function failureCode(error: unknown): string {
 
 /**
  * Adds `buyChange` / `sellChange` to each board against the saved prices ("last different price" rule). With `save`
- * (every caller: messages and GET /prices), the new record is written, only when it differs; without, nothing is
- * written. Storage never blocks: a failure is logged by code and that board goes on without changes. No history:
- * the boards are returned as they are.
+ * (every caller: messages and GET /prices), each provider's record is written only when one of its own prices moved;
+ * the others are left untouched, so `savedAt` is the time of that provider's last move. Without `save`, nothing is
+ * written. Storage never blocks: a failure is logged by code and that board goes on without changes. No history: the
+ * boards are returned as they are.
  */
 export async function trackChanges(
   boards: GoldPrices[],
