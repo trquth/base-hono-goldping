@@ -3,7 +3,8 @@
 # Before the push it writes package.json's version into Code.gs (VERSION). The time triggers installed by
 # installTriggers keep running and always use the latest pushed code. Needs the repository secret CLASPRC_JSON (the contents of
 # ~/.clasprc.json written by `npx @google/clasp login`; it holds a Google refresh token, so it is never printed) and
-# the repository variable GAS_SCRIPT_ID (Apps Script editor → Project Settings → Script ID). See gas/README.md.
+# GAS_SCRIPT_ID (Apps Script editor → Project Settings → Script ID), a repository variable or secret (not an
+# Environment one). See gas/README.md.
 name: Push Apps Script
 
 on:
@@ -34,26 +35,29 @@ jobs:
       - name: Check Apps Script secrets
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
-          GAS_SCRIPT_ID: ${{ vars.GAS_SCRIPT_ID }}
+          GAS_SCRIPT_ID: ${{ vars.GAS_SCRIPT_ID || secrets.GAS_SCRIPT_ID }}
         run: |
-          missing=""
-          [ -n "$CLASPRC_JSON" ] || missing="$missing CLASPRC_JSON(secret)"
-          [ -n "$GAS_SCRIPT_ID" ] || missing="$missing GAS_SCRIPT_ID(variable)"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing:$missing. Add them under Settings → Secrets and variables → Actions (see gas/README.md)."
-            exit 1
+          failed=0
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::Missing: CLASPRC_JSON. Add it as a repository secret (Settings → Secrets and variables → Actions → Secrets), with the whole contents of ~/.clasprc.json (see gas/README.md)."
+            failed=1
           fi
+          if [ -z "$(printf '%s' "$GAS_SCRIPT_ID" | tr -d '[:space:]')" ]; then
+            echo "::error::Missing: GAS_SCRIPT_ID. Add it as a repository variable (Settings → Secrets and variables → Actions → Variables → New repository variable), or as a repository secret, not under an Environment."
+            failed=1
+          fi
+          exit "$failed"
 
       - name: Write clasp credentials and project file
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
-          GAS_SCRIPT_ID: ${{ vars.GAS_SCRIPT_ID }}
+          GAS_SCRIPT_ID: ${{ vars.GAS_SCRIPT_ID || secrets.GAS_SCRIPT_ID }}
         run: |
           umask 077
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           node -e 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.clasprc.json", "utf8"))' ||
             { echo "::error::CLASPRC_JSON is not valid JSON: paste the whole ~/.clasprc.json file."; exit 1; }
-          node -e 'require("fs").writeFileSync("gas/.clasp.json", JSON.stringify({ scriptId: process.env.GAS_SCRIPT_ID, rootDir: "." }) + "\n")'
+          node -e 'require("fs").writeFileSync("gas/.clasp.json", JSON.stringify({ scriptId: process.env.GAS_SCRIPT_ID.trim(), rootDir: "." }) + "\n")'
 
       - name: Stamp the project version
         run: |

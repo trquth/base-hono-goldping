@@ -29,7 +29,7 @@ The system SHALL, before each push, replace `var VERSION = 'dev';` in `gas/Code.
 - **THEN** the pushed `Code.gs` has `var VERSION = '0.1.1';` and `pushPrices` logs "v0.1.1 sent to chat: ..."
 
 ### Requirement: Credentials
-The system SHALL take the clasp credentials from the repository secret `CLASPRC_JSON` and the script id from the repository variable `GAS_SCRIPT_ID`, stop with an error naming each one that is missing, write the credentials owner-only to `~/.clasprc.json` without printing them, give the secret to no other step, and remove the file at the end of the job even when the push fails.
+The system SHALL take the clasp credentials from the repository secret `CLASPRC_JSON` and the script id from `GAS_SCRIPT_ID`, a repository variable or else a repository secret (spaces trimmed), stop with an error naming each one that is missing, write the credentials owner-only to `~/.clasprc.json` without printing them, give the secret to no other step, and remove the file at the end of the job even when the push fails.
 
 #### Scenario: Missing settings
 - **WHEN** `CLASPRC_JSON` or `GAS_SCRIPT_ID` is not set

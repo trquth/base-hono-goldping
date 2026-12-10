@@ -54,12 +54,20 @@ describe('gas workflow: push', () => {
     const check = runOf(stepNamed('Check Apps Script secrets'))
     expect(check).toContain('CLASPRC_JSON')
     expect(check).toContain('GAS_SCRIPT_ID')
-    expect(check).toContain('exit 1')
+    expect(check).toContain('failed=1')
+    expect(check).toContain('exit "$failed"')
   })
 
-  it('writes the project file from the GAS_SCRIPT_ID variable', () => {
+  it('takes GAS_SCRIPT_ID from a repository variable or secret, in the check and the write step', () => {
+    for (const name of ['Check Apps Script secrets', 'Write clasp credentials and project file']) {
+      expect(stepNamed(name).env.GAS_SCRIPT_ID).toBe('${{ vars.GAS_SCRIPT_ID || secrets.GAS_SCRIPT_ID }}')
+    }
+    expect(runOf(stepNamed('Check Apps Script secrets'))).toContain("tr -d '[:space:]'")
+    expect(runOf(stepNamed('Write clasp credentials and project file'))).toContain('process.env.GAS_SCRIPT_ID.trim()')
+  })
+
+  it('writes the project file from GAS_SCRIPT_ID', () => {
     const write = stepNamed('Write clasp credentials and project file')
-    expect(write.env.GAS_SCRIPT_ID).toBe('${{ vars.GAS_SCRIPT_ID }}')
     expect(runOf(write)).toContain('gas/.clasp.json')
     expect(runOf(write)).toContain('rootDir')
   })
@@ -78,7 +86,7 @@ describe('gas workflow: credentials', () => {
   it('gives CLASPRC_JSON only to the check and the step that writes the credentials file', () => {
     const using = steps.filter((s) => JSON.stringify(s).includes('secrets.CLASPRC_JSON')).map((s) => s.name)
     expect(using).toEqual(['Check Apps Script secrets', 'Write clasp credentials and project file'])
-    expect(raw.match(/secrets\.\w+/g)!.every((m) => m === 'secrets.CLASPRC_JSON')).toBe(true)
+    expect(new Set(raw.match(/secrets\.\w+/g))).toEqual(new Set(['secrets.CLASPRC_JSON', 'secrets.GAS_SCRIPT_ID']))
   })
 
   it('writes the credentials owner-only and never prints them', () => {
