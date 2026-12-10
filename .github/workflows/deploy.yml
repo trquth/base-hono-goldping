@@ -1,12 +1,11 @@
 # Deploys the Worker to Cloudflare when a version tag like v1.2.3 is pushed (other tags, e.g. vtest, are ignored),
 # normally with `pnpm release`, or by hand from the Actions tab on main. Typecheck, test and build run first;
-# the deploy job then ships exactly that build. Needs the repository secrets GOLDPING_CLOUDFLARE_API_TOKEN (Edit
-# Cloudflare Workers) and GOLDPING_CLOUDFLARE_ACCOUNT_ID, passed to cf as CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
-# (the names cf reads). The Worker's own secrets are repository secrets too, GOLDPING_<NAME> for each name in
-# .github/worker-secrets.env, and every deploy uploads them with the new version (so the first deploy creates the
+# the deploy job then ships exactly that build. Needs the repository secrets CLOUDFLARE_API_TOKEN (Edit Cloudflare
+# Workers) and CLOUDFLARE_ACCOUNT_ID, which cf reads. The Worker's own secrets are repository secrets too, under the
+# same name as each key in .github/worker-secrets.env, and every deploy uploads them with the new version (so the first deploy creates the
 # Worker with them, and a value changed by hand on the Worker is replaced at the next deploy). The last job reports
 # the result to Telegram through base-hono-buzz's notify.yml (POST /notify/telegram/build on
-# https://buzz.tranquthien.workers.dev, with GOLDPING_NOTIFY_API_KEY, buzz's key), linking the live URL.
+# https://buzz.tranquthien.workers.dev, with NOTIFY_API_KEY, buzz's key), linking the live URL.
 name: Deploy to Cloudflare
 
 on:
@@ -112,30 +111,30 @@ jobs:
 
       - name: Check deploy secrets
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.GOLDPING_CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.GOLDPING_CLOUDFLARE_ACCOUNT_ID }}
-          API_KEY: ${{ secrets.GOLDPING_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.GOLDPING_TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.GOLDPING_TELEGRAM_WEBHOOK_SECRET }}
-          TELEGRAM_CHAT_ID: ${{ secrets.GOLDPING_TELEGRAM_CHAT_ID }}
-          TELEGRAM_GROUP_ID: ${{ secrets.GOLDPING_TELEGRAM_GROUP_ID }}
-          MIHONG_COOKIE: ${{ secrets.GOLDPING_MIHONG_COOKIE }}
-          SWAGGER_ENABLED: ${{ secrets.GOLDPING_SWAGGER_ENABLED }}
-          SWAGGER_USER: ${{ secrets.GOLDPING_SWAGGER_USER }}
-          SWAGGER_PASSWORD: ${{ secrets.GOLDPING_SWAGGER_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_KEY: ${{ secrets.API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_GROUP_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
+          MIHONG_COOKIE: ${{ secrets.MIHONG_COOKIE }}
+          SWAGGER_ENABLED: ${{ secrets.SWAGGER_ENABLED }}
+          SWAGGER_USER: ${{ secrets.SWAGGER_USER }}
+          SWAGGER_PASSWORD: ${{ secrets.SWAGGER_PASSWORD }}
         run: |
           missing=""
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing GOLDPING_CLOUDFLARE_API_TOKEN"
-          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing GOLDPING_CLOUDFLARE_ACCOUNT_ID"
-          [ -n "$API_KEY" ] || missing="$missing GOLDPING_API_KEY"
-          [ -n "$TELEGRAM_BOT_TOKEN" ] || missing="$missing GOLDPING_TELEGRAM_BOT_TOKEN"
-          [ -n "$TELEGRAM_WEBHOOK_SECRET" ] || missing="$missing GOLDPING_TELEGRAM_WEBHOOK_SECRET"
-          [ -n "$TELEGRAM_CHAT_ID" ] || missing="$missing GOLDPING_TELEGRAM_CHAT_ID"
-          [ -n "$TELEGRAM_GROUP_ID" ] || missing="$missing GOLDPING_TELEGRAM_GROUP_ID"
-          [ -n "$MIHONG_COOKIE" ] || missing="$missing GOLDPING_MIHONG_COOKIE"
-          [ -n "$SWAGGER_ENABLED" ] || missing="$missing GOLDPING_SWAGGER_ENABLED"
-          [ -n "$SWAGGER_USER" ] || missing="$missing GOLDPING_SWAGGER_USER"
-          [ -n "$SWAGGER_PASSWORD" ] || missing="$missing GOLDPING_SWAGGER_PASSWORD"
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$API_KEY" ] || missing="$missing API_KEY"
+          [ -n "$TELEGRAM_BOT_TOKEN" ] || missing="$missing TELEGRAM_BOT_TOKEN"
+          [ -n "$TELEGRAM_WEBHOOK_SECRET" ] || missing="$missing TELEGRAM_WEBHOOK_SECRET"
+          [ -n "$TELEGRAM_CHAT_ID" ] || missing="$missing TELEGRAM_CHAT_ID"
+          [ -n "$TELEGRAM_GROUP_ID" ] || missing="$missing TELEGRAM_GROUP_ID"
+          [ -n "$MIHONG_COOKIE" ] || missing="$missing MIHONG_COOKIE"
+          [ -n "$SWAGGER_ENABLED" ] || missing="$missing SWAGGER_ENABLED"
+          [ -n "$SWAGGER_USER" ] || missing="$missing SWAGGER_USER"
+          [ -n "$SWAGGER_PASSWORD" ] || missing="$missing SWAGGER_PASSWORD"
           if [ -n "$missing" ]; then
             echo "::error title=Deploy secrets missing::Add repository secret(s):$missing — Settings → Secrets and variables → Actions → New repository secret. An optional one still needs a value (e.g. disabled). See docs/deployment.md."
             exit 1
@@ -148,17 +147,17 @@ jobs:
       # Uploads the Worker's secrets with this version: cf takes the keys from the file and the values from env.
       - name: Deploy to Cloudflare
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.GOLDPING_CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.GOLDPING_CLOUDFLARE_ACCOUNT_ID }}
-          API_KEY: ${{ secrets.GOLDPING_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.GOLDPING_TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.GOLDPING_TELEGRAM_WEBHOOK_SECRET }}
-          TELEGRAM_CHAT_ID: ${{ secrets.GOLDPING_TELEGRAM_CHAT_ID }}
-          TELEGRAM_GROUP_ID: ${{ secrets.GOLDPING_TELEGRAM_GROUP_ID }}
-          MIHONG_COOKIE: ${{ secrets.GOLDPING_MIHONG_COOKIE }}
-          SWAGGER_ENABLED: ${{ secrets.GOLDPING_SWAGGER_ENABLED }}
-          SWAGGER_USER: ${{ secrets.GOLDPING_SWAGGER_USER }}
-          SWAGGER_PASSWORD: ${{ secrets.GOLDPING_SWAGGER_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_KEY: ${{ secrets.API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_GROUP_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
+          MIHONG_COOKIE: ${{ secrets.MIHONG_COOKIE }}
+          SWAGGER_ENABLED: ${{ secrets.SWAGGER_ENABLED }}
+          SWAGGER_USER: ${{ secrets.SWAGGER_USER }}
+          SWAGGER_PASSWORD: ${{ secrets.SWAGGER_PASSWORD }}
         run: pnpm exec cf deploy --prebuilt --secrets-file .github/worker-secrets.env
 
   notify:
@@ -172,7 +171,7 @@ jobs:
       status: ${{ contains(needs.*.result, 'failure') && 'failure' || (needs.deploy.result == 'success' && 'success' || 'cancelled') }}
       failed_stage: ${{ needs.verify.result == 'success' && 'Deploy to Cloudflare' || 'Typecheck, test and build' }}
       live_url: https://goldping.tranquthien.workers.dev
-    # Posts to POST /notify/telegram/build on the buzz notifier; skipped quietly if GOLDPING_NOTIFY_API_KEY is unset.
+    # Posts to POST /notify/telegram/build on the buzz notifier; skipped quietly if NOTIFY_API_KEY is unset.
     secrets:
       NOTIFY_URL: ${{ 'https://buzz.tranquthien.workers.dev' }}
-      NOTIFY_API_KEY: ${{ secrets.GOLDPING_NOTIFY_API_KEY }}
+      NOTIFY_API_KEY: ${{ secrets.NOTIFY_API_KEY }}

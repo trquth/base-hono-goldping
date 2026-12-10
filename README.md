@@ -64,7 +64,7 @@ pnpm start:dev
 | `MIHONG_COOKIE` | no | Mi Hong session cookie; `disabled` sends none |
 | `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD` | no | Docs switch and their Basic auth off localhost |
 
-Secrets are declared in `cloudflare.config.ts`; local values live in `.env` (gitignored). In production they are the GitHub repository secrets `GOLDPING_<NAME>`, uploaded by every deploy; every binding is required, so set an unused one to `disabled`.
+Secrets are declared in `cloudflare.config.ts`; local values live in `.env` (gitignored). In production they are GitHub repository secrets of the same names, uploaded by every deploy; every binding is required, so set an unused one to `disabled`.
 
 ## 🔗 API
 
@@ -107,10 +107,10 @@ curl -X POST "$WORKER_URL/telegram/set-webhook" -H "Authorization: Bearer $API_K
 
 | Where | Name | Value |
 |---|---|---|
-| Repository secret | `GOLDPING_CLOUDFLARE_API_TOKEN` | Cloudflare API token with **Edit Cloudflare Workers**, scoped to your account |
-| Repository secret | `GOLDPING_CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account id |
-| Repository secrets | `GOLDPING_API_KEY`, `GOLDPING_TELEGRAM_BOT_TOKEN`, `GOLDPING_TELEGRAM_WEBHOOK_SECRET`, `GOLDPING_TELEGRAM_CHAT_ID`, `GOLDPING_TELEGRAM_GROUP_ID`, `GOLDPING_MIHONG_COOKIE`, `GOLDPING_SWAGGER_ENABLED`, `GOLDPING_SWAGGER_USER`, `GOLDPING_SWAGGER_PASSWORD` | The Worker's secrets; every deploy uploads them (without the `GOLDPING_` prefix), so the first deploy creates the Worker with them. Unused: `disabled` |
-| Repository secret (optional) | `GOLDPING_NOTIFY_API_KEY` | base-hono-buzz's `NOTIFY_API_KEY`, for the deploy report; without it the report is skipped |
+| Repository secret | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with **Edit Cloudflare Workers**, scoped to your account |
+| Repository secret | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account id |
+| Repository secrets | `API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_GROUP_ID`, `MIHONG_COOKIE`, `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD` | The Worker's secrets; every deploy uploads them under the same names, so the first deploy creates the Worker with them. Unused: `disabled` |
+| Repository secret (optional) | `NOTIFY_API_KEY` | base-hono-buzz's `NOTIFY_API_KEY`, for the deploy report; without it the report is skipped |
 
 A value changed by hand on the Worker is replaced at the next deploy, so change the GitHub secret instead. Full steps, the cron and the webhook in `docs/deployment.md`.
 
@@ -122,7 +122,7 @@ A value changed by hand on the Worker is replaced at the next deploy, so change 
 | `pnpm typecheck` | Generate the `Env` type, then type-check |
 | `pnpm build` | Build with `cf build` |
 | `pnpm test` | Run the Vitest suite |
-| `pnpm generate:key` | Print a new random `API_KEY` (nothing is written; paste it into `.env` and the GitHub secret `GOLDPING_API_KEY`) |
+| `pnpm generate:key` | Print a new random `API_KEY` (nothing is written; paste it into `.env` and the GitHub secret `API_KEY`) |
 | `pnpm release [patch\|minor\|major\|x.y.z] [--dry-run]` | Check, bump, tag and push a release; the tag deploys |
 | `pnpm manage [action]` | Interactive menu of the everyday commands |
 | `pnpm run deploy` | Deploy from your machine with `cf deploy` (releases normally go through the tag workflow, which replaces the Worker's secrets with the GitHub ones) |

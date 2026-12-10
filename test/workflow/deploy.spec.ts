@@ -96,10 +96,10 @@ describe('deploy workflow: jobs', () => {
 
   it('the secrets check names each missing secret and fails', () => {
     const step = deploySteps.find((s) => s.name === CHECK_STEP)
-    // Every deploy secret, named as the GitHub secret to add (GOLDPING_ prefix), not as the env var cf reads.
+    // Every deploy secret, named as the GitHub secret to add (the same name cf and the Worker read).
     expect(WORKER_SECRETS.length).toBe(9)
     for (const name of DEPLOY_SECRETS) {
-      expect(runOf(step)).toContain(`[ -n "$${name}" ] || missing="$missing GOLDPING_${name}"`)
+      expect(runOf(step)).toContain(`[ -n "$${name}" ] || missing="$missing ${name}"`)
     }
     expect(runOf(step)).toContain('::error')
     expect(runOf(step)).toContain('exit 1')
@@ -145,8 +145,8 @@ describe('deploy workflow: safety', () => {
     expect(withSecrets.map((s) => s.name)).toEqual([CHECK_STEP, 'Deploy to Cloudflare'])
     for (const s of withSecrets) {
       expect(Object.keys(s.env).sort()).toEqual([...DEPLOY_SECRETS].sort())
-      // cf and the Worker read the plain names; the repository secrets carry the GOLDPING_ prefix.
-      for (const name of DEPLOY_SECRETS) expect(s.env[name]).toBe(`\${{ secrets.GOLDPING_${name} }}`)
+      // The repository secrets have the same names that cf and the Worker read.
+      for (const name of DEPLOY_SECRETS) expect(s.env[name]).toBe(`\${{ secrets.${name} }}`)
     }
     expect(verify.env).not.toHaveProperty('CLOUDFLARE_API_TOKEN')
     expect(withSecrets.at(-1).run).toBe(DEPLOY_COMMAND)
@@ -212,10 +212,10 @@ describe('deploy workflow: report', () => {
     for (const input of Object.keys(notify.with)) expect(['status', 'message', 'project', 'failed_stage', 'live_url']).toContain(input)
   })
 
-  it('passes only the notifier secrets: the buzz URL and the GOLDPING_NOTIFY_API_KEY', () => {
+  it('passes only the notifier secrets: the buzz URL and NOTIFY_API_KEY', () => {
     expect(Object.keys(notify.secrets).sort()).toEqual(['NOTIFY_API_KEY', 'NOTIFY_URL'])
     expect(notify.secrets.NOTIFY_URL).toBe(`\${{ '${NOTIFIER_URL}' }}`)
-    expect(notify.secrets.NOTIFY_API_KEY).toBe('${{ secrets.GOLDPING_NOTIFY_API_KEY }}')
+    expect(notify.secrets.NOTIFY_API_KEY).toBe('${{ secrets.NOTIFY_API_KEY }}')
   })
 
   it('does not require the notifier key to deploy', () => {

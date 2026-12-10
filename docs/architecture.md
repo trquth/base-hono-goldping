@@ -77,7 +77,7 @@ Responses (all but the favicon) use one envelope: `{ success, data, message, tim
 
 ## Changes from the Apps Script
 
-- **Secrets left the source.** The bot token, chat id, group id, webhook URL and Mi Hong `laravel_session` cookie were hard-coded in `.gs` files. They are now `bindings.secret()`s, set in production from the `GOLDPING_*` GitHub secrets by every deploy. **The old bot token was committed in plain text: revoke it with @BotFather (`/revoke`) and use a new one.**
+- **Secrets left the source.** The bot token, chat id, group id, webhook URL and Mi Hong `laravel_session` cookie were hard-coded in `.gs` files. They are now `bindings.secret()`s, set in production from the GitHub repository secrets of the same names by every deploy. **The old bot token was committed in plain text: revoke it with @BotFather (`/revoke`) and use a new one.**
 - **PNJ uses one source.** The old HTML scraper (`fetchPNJGoldPrice`) is gone; the JSON API (`PNJ v2`) the chat menu already used serves every path. (The old group button passed scraped HTML to the v2 template, which could not work.)
 - **Webhook is authenticated** with Telegram's secret token; the Apps Script endpoint was open to anyone.
 - **Telegram HTML instead of MarkdownV2**, so no manual escaping of `.`, `(` and `-`; values are escaped with `escapeHtml`. The text is unchanged (same wording, no diacritics).
