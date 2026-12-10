@@ -28,6 +28,17 @@ The system SHALL, before each push, replace `var VERSION = 'dev';` in `gas/Code.
 - **WHEN** the workflow runs with `package.json` at 0.1.1
 - **THEN** the pushed `Code.gs` has `var VERSION = '0.1.1';` and `pushPrices` logs "v0.1.1 sent to chat: ..."
 
+### Requirement: Push report
+The system SHALL, before pushing, log the version, the files clasp will push (`clasp status`) and the editor link `https://script.google.com/d/<GAS_SCRIPT_ID>/edit` (only when the id is a repository variable, since a secret is masked), and write them to the job summary. When the push fails it SHALL print a hint for the cause and fail the job: a login without the needed scopes or an expired one, the Apps Script API turned off, or an unknown Script ID.
+
+#### Scenario: Where it went
+- **WHEN** the workflow runs with the repository variable `GAS_SCRIPT_ID` set
+- **THEN** the log and the job summary show the version, `Code.gs` and `appsscript.json`, and the editor link of that project
+
+#### Scenario: Missing scopes
+- **WHEN** clasp answers "Request had insufficient authentication scopes"
+- **THEN** the job fails with the hint to run clasp login again and update `CLASPRC_JSON`
+
 ### Requirement: Credentials
 The system SHALL take the clasp credentials from the repository secret `CLASPRC_JSON` and the script id from `GAS_SCRIPT_ID`, a repository variable or else a repository secret (spaces trimmed), stop with an error naming each one that is missing, write the credentials owner-only to `~/.clasprc.json` without printing them, give the secret to no other step, and remove the file at the end of the job even when the push fails.
 

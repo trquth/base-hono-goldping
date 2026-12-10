@@ -72,9 +72,51 @@ jobs:
             console.log("Code.gs VERSION = " + version);
           '
 
+      - name: Show the target project
+        working-directory: gas
+        env:
+          # Only the variable: an id stored as a secret would be masked (***) in the log anyway.
+          GAS_SCRIPT_ID_VAR: ${{ vars.GAS_SCRIPT_ID }}
+        run: |
+          version=$(node -p 'require("../package.json").version')
+          echo "Version: $version"
+          if [ -n "$GAS_SCRIPT_ID_VAR" ]; then
+            link="https://script.google.com/d/$(printf '%s' "$GAS_SCRIPT_ID_VAR" | tr -d '[:space:]')/edit"
+          else
+            link="(GAS_SCRIPT_ID is a secret, so the link is hidden; set it as a repository variable to see it)"
+          fi
+          echo "Apps Script project: $link"
+          echo "Files to push:"
+          npx --yes @google/clasp@3.4.1 status
+          {
+            echo "### Apps Script push"
+            echo ""
+            echo "- Version: \`$version\`"
+            echo "- Project: $link"
+            echo "- Files: \`Code.gs\`, \`appsscript.json\`"
+            echo ""
+            echo "Reload the Apps Script editor to see the new code; \`VERSION\` in \`Code.gs\` shows the pushed version."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Push with clasp
         working-directory: gas
-        run: npx --yes @google/clasp@3.4.1 push --force
+        run: |
+          set -o pipefail
+          if npx --yes @google/clasp@3.4.1 push --force 2>&1 | tee "$RUNNER_TEMP/clasp-push.log"; then
+            exit 0
+          fi
+          log=$(cat "$RUNNER_TEMP/clasp-push.log")
+          case "$log" in
+            *"insufficient authentication scopes"*|*invalid_grant*|*"invalid_token"*)
+              echo "::error::The clasp login in CLASPRC_JSON cannot push: run npx @google/clasp@3.4.1 logout, then login (allow every permission), and update CLASPRC_JSON." ;;
+            *"has not enabled the Apps Script API"*)
+              echo "::error::Turn on the Apps Script API at https://script.google.com/home/usersettings, wait a minute, then run again." ;;
+            *"Requested entity was not found"*|*"not found"*)
+              echo "::error::No Apps Script project with that GAS_SCRIPT_ID: use the Script ID from Project Settings → IDs (not a Deployment ID)." ;;
+            *)
+              echo "::error::clasp push failed (see the log above)." ;;
+          esac
+          exit 1
 
       - name: Remove clasp credentials
         if: always()

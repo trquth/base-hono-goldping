@@ -30,10 +30,29 @@ describe('gas workflow: triggers', () => {
 })
 
 describe('gas workflow: push', () => {
-  it('pushes gas/ with a pinned clasp, forcing the manifest', () => {
+  it('pushes gas/ with a pinned clasp, forcing the manifest, keeping its exit code', () => {
     const push = stepNamed('Push with clasp')
     expect(push['working-directory']).toBe('gas')
-    expect(runOf(push)).toBe(`npx --yes ${CLASP} push --force`)
+    expect(runOf(push)).toContain('set -o pipefail')
+    expect(runOf(push)).toContain(`npx --yes ${CLASP} push --force 2>&1 | tee`)
+    expect(runOf(push).trim().endsWith('exit 1')).toBe(true)
+  })
+
+  it('explains the usual push failures', () => {
+    const push = runOf(stepNamed('Push with clasp'))
+    for (const text of ['insufficient authentication scopes', 'invalid_grant', 'has not enabled the Apps Script API', 'Requested entity was not found']) {
+      expect(push).toContain(text)
+    }
+  })
+
+  it('shows the files and the editor link before pushing, and writes a summary', () => {
+    const names = steps.map((s) => s.name)
+    expect(names.indexOf('Show the target project')).toBe(names.indexOf('Push with clasp') - 1)
+    const show = stepNamed('Show the target project')
+    expect(show.env).toEqual({ GAS_SCRIPT_ID_VAR: '${{ vars.GAS_SCRIPT_ID }}' })
+    expect(runOf(show)).toContain(`npx --yes ${CLASP} status`)
+    expect(runOf(show)).toContain('https://script.google.com/d/')
+    expect(runOf(show)).toContain('$GITHUB_STEP_SUMMARY')
   })
 
   it("writes package.json's version into Code.gs before the push", () => {
