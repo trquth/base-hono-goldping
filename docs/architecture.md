@@ -46,8 +46,8 @@ Every provider returns the same shape (`common/gold/types.ts`): `GoldPrices { pr
 
 | Provider | Source | Quotes |
 |---|---|---|
-| `mihong` | `GET mihong.vn/api/v1/gold/prices/current` (price per chi, x10) | SJC, Vang nhan (code 999) |
-| `sjc` | `POST sjc.com.vn/GoldPrice/Services/PriceService.ashx` (form, today's date in Vietnam time) | SJC HCM, SJC Mien Tay |
+| `mihong` | `GET api.mihong.com/v1/gold-prices?market=domestic` (a bare JSON array, price per chi, x10; no cookie) | SJC, Vang nhan (code 999) |
+| `sjc` | `GET www.24h.com.vn/gia-vang-hom-nay-c425.html` (HTML: the `data-seach="sjc"` row, today's buy/sell in thousands of VND; date from "Hôm nay (dd/mm/yyyy)") | SJC |
 | `pnj` | `GET edge-api.pnj.io/ecom-frontend/v3/get-gold-price`, location TPHCM (thousands of VND) | SJC, PNJ |
 
 A provider that does not answer with usable data throws `502 PROVIDER_ERROR` (`{ provider }`). One provider failing never blocks the others in a broadcast.
@@ -77,7 +77,8 @@ Responses (all but the favicon) use one envelope: `{ success, data, message, tim
 
 ## Changes from the Apps Script
 
-- **Secrets left the source.** The bot token, chat id, group id, webhook URL and Mi Hong `laravel_session` cookie were hard-coded in `.gs` files. They are now `bindings.secret()`s, set in production from the GitHub repository secrets of the same names by every deploy. **The old bot token was committed in plain text: revoke it with @BotFather (`/revoke`) and use a new one.**
+- **Secrets left the source.** The bot token, chat id, group id and webhook URL (and a Mi Hong `laravel_session` cookie, no longer needed) were hard-coded in `.gs` files. They are now `bindings.secret()`s, set in production from the GitHub repository secrets of the same names by every deploy. **The old bot token was committed in plain text: revoke it with @BotFather (`/revoke`) and use a new one.**
+- **Mi Hong and SJC moved.** Mi Hong replaced `mihong.vn/api/v1/gold/prices/current` with `api.mihong.com/v1/gold-prices` (no session cookie, so `MIHONG_COOKIE` is gone). `sjc.com.vn` now answers every automated request with a Cloudflare bot challenge, so the SJC board is read from 24h.com.vn's gold page (allowed by its robots.txt), which has one national SJC quote instead of HCM and Mien Tay. `httpRequest` has a `text` mode for that page.
 - **PNJ uses one source.** The old HTML scraper (`fetchPNJGoldPrice`) is gone; the JSON API (`PNJ v2`) the chat menu already used serves every path. (The old group button passed scraped HTML to the v2 template, which could not work.)
 - **Webhook is authenticated** with Telegram's secret token; the Apps Script endpoint was open to anyone.
 - **Telegram HTML instead of MarkdownV2**, so no manual escaping of `.`, `(` and `-`; values are escaped with `escapeHtml`. The text is unchanged (same wording, no diacritics).

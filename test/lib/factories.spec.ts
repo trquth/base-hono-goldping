@@ -26,6 +26,6 @@ describe('createWebhook / createGoldPrices', () => {
   })
 
   it('builds the three providers', () => {
-    expect(createGoldPrices({}).map((p) => p.provider)).toEqual(['mihong', 'sjc', 'pnj'])
+    expect(createGoldPrices().map((p) => p.provider)).toEqual(['mihong', 'sjc', 'pnj'])
   })
 })

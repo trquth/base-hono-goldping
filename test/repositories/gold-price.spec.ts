@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { vietnamToday } from '../../src/common/gold/date.ts'
 import { AppError } from '../../src/common/http/error-code.ts'
+import { httpRequest } from '../../src/common/http/http-client.ts'
 import { MiHongGoldPriceRepository } from '../../src/repositories/mihong-gold-price.repository.ts'
 import { PnjGoldPriceRepository } from '../../src/repositories/pnj-gold-price.repository.ts'
 import { SjcGoldPriceRepository } from '../../src/repositories/sjc-gold-price.repository.ts'
@@ -9,14 +10,16 @@ import { json, mockFetch } from '../helpers.ts'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('MiHongGoldPriceRepository', () => {
+  // The shape api.mihong.com answers: a bare array, prices per chi.
   const data = [
-    { code: 'SJC', buyingPrice: 15_000_000, sellingPrice: 15_200_000, dateTime: '09/12/2026 08:00' },
-    { code: '999', buyingPrice: 14_900_000, sellingPrice: 15_100_000 }
+    { code: 'SJC', buyingPrice: 15_000_000, sellingPrice: 15_200_000, dateTime: '09/12/2026 08:00', sellChange: 0 },
+    { code: '999', buyingPrice: 14_900_000, sellingPrice: 15_100_000, dateTime: '09/12/2026 08:00' },
+    { code: '985', buyingPrice: 11_750_000, sellingPrice: 11_950_000 }
   ]
 
-  it('maps SJC and ring gold per tael (x10) and sends the cookie only when set', async () => {
-    const fetch = mockFetch({ 'mihong.vn': () => json({ success: true, data }) })
-    const prices = await new MiHongGoldPriceRepository('laravel_session=abc').fetch()
+  it('reads the domestic board from api.mihong.com and maps SJC and ring gold per tael (x10)', async () => {
+    const fetch = mockFetch({ 'api.mihong.com': () => json(data) })
+    const prices = await new MiHongGoldPriceRepository().fetch()
     expect(prices).toEqual({
       provider: 'mihong',
       updatedAt: '09/12/2026 08:00',
@@ -25,18 +28,17 @@ describe('MiHongGoldPriceRepository', () => {
         { emoji: '💍', label: 'Vang nhan', buy: 149_000_000, sell: 151_000_000 }
       ]
     })
-    expect(new Headers(fetch.mock.calls[0]![1]!.headers).get('cookie')).toBe('laravel_session=abc')
-
-    await new MiHongGoldPriceRepository().fetch()
-    expect(new Headers(fetch.mock.calls[1]![1]!.headers).has('cookie')).toBe(false)
+    expect(String(fetch.mock.calls[0]![0])).toBe('https://api.mihong.com/v1/gold-prices?market=domestic')
+    expect(new Headers(fetch.mock.calls[0]![1]!.headers).has('cookie')).toBe(false)
   })
 
   it.each([
-    ['success false', () => json({ success: false })],
-    ['http error', () => json({ success: true, data }, 500)],
+    ['an empty list', () => json([])],
+    ['an object instead of a list', () => json({ success: false, messages: ['Invalid'] })],
+    ['an http error', () => json(data, 404)],
     ['not json', () => new Response('<html>')]
   ])('throws PROVIDER_ERROR on %s', async (_name, respond) => {
-    mockFetch({ 'mihong.vn': respond })
+    mockFetch({ 'api.mihong.com': respond })
     const error = (await new MiHongGoldPriceRepository().fetch().catch((e) => e)) as AppError
     expect(error.code).toBe('PROVIDER_ERROR')
     expect(error.extra).toEqual({ provider: 'mihong' })
@@ -44,31 +46,49 @@ describe('MiHongGoldPriceRepository', () => {
 })
 
 describe('SjcGoldPriceRepository', () => {
-  it("posts today's date as a form and maps the HCM and Mien Tay branches", async () => {
-    const fetch = mockFetch({
-      'sjc.com.vn': () =>
-        json({
-          success: true,
-          data: [
-            { BranchName: 'Hồ Chí Minh', BuyValue: 150_000_000, SellValue: 152_000_000 },
-            { BranchName: 'Miền Tây', BuyValue: 149_900_000, SellValue: 152_100_000 }
-          ]
-        })
+  // Trimmed from https://www.24h.com.vn/gia-vang-hom-nay-c425.html: today's then yesterday's buy and sell, thousand VND per tael.
+  const page = (row: string) => `<html><table class="tabTit"><tr><td></td><td>Hôm nay (10/12/2026)</td><td>Hôm qua (09/12/2026)</td></tr></table>
+<table class="gia-vang-search-data-table"><tbody>${row}
+<tr data-seach="doji_hn"><td><h2>DOJI HN</h2></td><td><span class="fixW">1</span></td><td><span class="fixW">2</span></td></tr>
+</tbody></table></html>`
+  const SJC_ROW = `<tr data-seach="sjc" onclick="active_gia_vang_theo_ma('sjc');" class=""> <td width="213px" class="colorGrey pdL10"> <h2>SJC</h2> </td>
+<td width="136px" class="colorGrey"><span class="fixW">132,500</span> <span class="colorGreen"></span> </td>
+<td width="154px" class="colorGrey"> <span class="fixW">136,500</span> <span class="colorGreen"></span> </td>
+<td width="100px" class="colorBlur">131,000</td> <td class="colorBlur">135,000</td> </tr>`
+
+  it("reads today's SJC price from 24h.com.vn (thousands of VND) and the page's date", async () => {
+    const fetch = mockFetch({ '24h.com.vn': () => new Response(page(SJC_ROW)) })
+    expect(await new SjcGoldPriceRepository().fetch()).toEqual({
+      provider: 'sjc',
+      updatedAt: '10/12/2026',
+      quotes: [{ emoji: '🥇', label: 'SJC', buy: 132_500_000, sell: 136_500_000 }]
     })
-    const prices = await new SjcGoldPriceRepository().fetch()
-    const init = fetch.mock.calls[0]![1]!
-    expect(init.method).toBe('POST')
-    expect(String(init.body)).toBe(new URLSearchParams({ method: 'GetSJCGoldPriceByDate', toDate: vietnamToday() }).toString())
-    expect(prices.quotes).toEqual([
-      { emoji: '🥇', label: 'SJC HCM', buy: 150_000_000, sell: 152_000_000 },
-      { emoji: '🥈', label: 'SJC Mien Tay', buy: 149_900_000, sell: 152_100_000 }
-    ])
+    expect(String(fetch.mock.calls[0]![0])).toBe('https://www.24h.com.vn/gia-vang-hom-nay-c425.html')
+    expect(fetch.mock.calls[0]![1]!.method).toBe('GET')
   })
 
-  it('leaves a missing branch as null prices instead of failing', async () => {
-    mockFetch({ 'sjc.com.vn': () => json({ success: true, data: [{ BranchName: 'Hồ Chí Minh', BuyValue: 1, SellValue: 2 }] }) })
-    const prices = await new SjcGoldPriceRepository().fetch()
-    expect(prices.quotes[1]).toMatchObject({ label: 'SJC Mien Tay', buy: null, sell: null })
+  it("falls back to today's date when the page shows none", async () => {
+    mockFetch({ '24h.com.vn': () => new Response(page(SJC_ROW).replace('Hôm nay (10/12/2026)', 'Hôm nay')) })
+    expect((await new SjcGoldPriceRepository().fetch()).updatedAt).toBe(vietnamToday())
+  })
+
+  it.each([
+    ['a missing SJC row', () => new Response(page(''))],
+    ['an SJC row without prices', () => new Response(page('<tr data-seach="sjc"><td><h2>SJC</h2></td></tr>'))],
+    ['a bot challenge', () => new Response('<title>Just a moment...</title>', { status: 403 })],
+    ['an http error', () => new Response(page(SJC_ROW), { status: 500 })]
+  ])('throws PROVIDER_ERROR on %s', async (_name, respond) => {
+    mockFetch({ '24h.com.vn': respond })
+    const error = (await new SjcGoldPriceRepository().fetch().catch((e) => e)) as AppError
+    expect(error.code).toBe('PROVIDER_ERROR')
+    expect(error.extra).toEqual({ provider: 'sjc' })
+  })
+})
+
+describe('httpRequest text mode', () => {
+  it('returns the body as text without parsing it', async () => {
+    mockFetch({ 'example.com': () => new Response('<html>ok</html>', { status: 201 }) })
+    expect(await httpRequest('https://example.com/', { text: true })).toEqual({ status: 201, ok: true, data: '<html>ok</html>' })
   })
 })
 

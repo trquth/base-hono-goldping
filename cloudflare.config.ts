@@ -18,8 +18,6 @@ export default defineConfig({
       // Private chat that gets the prices. The group is optional: leave it "disabled" to turn it off.
       TELEGRAM_CHAT_ID: bindings.secret(),
       TELEGRAM_GROUP_ID: bindings.secret(),
-      // Optional Mi Hong session cookie ("disabled" or empty to send none).
-      MIHONG_COOKIE: bindings.secret(),
       // API docs (/docs, /docs-json): off unless SWAGGER_ENABLED is "true"; then behind Basic auth.
       SWAGGER_ENABLED: bindings.secret(),
       SWAGGER_USER: bindings.secret(),

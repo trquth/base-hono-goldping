@@ -15,10 +15,10 @@ export function isSet(value: string | undefined): value is string {
   return !!v && v.toLowerCase() !== 'disabled'
 }
 
-/** Every price source; none needs a secret except Mi Hong's optional cookie. */
-export function createGoldPrices(env: Partial<Pick<Env, 'MIHONG_COOKIE'>>): GoldPriceRepository[] {
+/** Every price source; none needs a secret. */
+export function createGoldPrices(): GoldPriceRepository[] {
   return [
-    new MiHongGoldPriceRepository(isSet(env.MIHONG_COOKIE) ? env.MIHONG_COOKIE : undefined),
+    new MiHongGoldPriceRepository(),
     new SjcGoldPriceRepository(),
     new PnjGoldPriceRepository()
   ]

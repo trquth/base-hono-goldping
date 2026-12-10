@@ -11,6 +11,7 @@ A Hono app on Cloudflare Workers, converted from the Google Apps Script project 
 @docs/coding-standards.md
 @docs/ai-instructions.md
 @docs/deployment.md
+@docs/openspec.md
 @AGENTS.md
 
 ## Commands

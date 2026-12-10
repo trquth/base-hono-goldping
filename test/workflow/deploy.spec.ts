@@ -97,7 +97,7 @@ describe('deploy workflow: jobs', () => {
   it('the secrets check names each missing secret and fails', () => {
     const step = deploySteps.find((s) => s.name === CHECK_STEP)
     // Every deploy secret, named as the GitHub secret to add (the same name cf and the Worker read).
-    expect(WORKER_SECRETS.length).toBe(9)
+    expect(WORKER_SECRETS.length).toBe(8)
     for (const name of DEPLOY_SECRETS) {
       expect(runOf(step)).toContain(`[ -n "$${name}" ] || missing="$missing ${name}"`)
     }

@@ -30,17 +30,15 @@ A Hono API on Cloudflare Workers, converted from the Google Apps Script project 
 | 🔔 | `GET /favicon.svg`, `GET /favicon.ico` | Public app icon (`assets/icon.svg`), served as `image/svg+xml` |
 | 📖 | `/docs`, `/docs-json` | Swagger UI / OpenAPI 3.1, off unless `SWAGGER_ENABLED=true` |
 
-Providers: **Mi Hong** (SJC and ring gold), **SJC** (HCM and Mien Tay), **PNJ** (SJC and PNJ, TPHCM). A provider that fails never blocks the others.
+Providers: **Mi Hong** (SJC and ring gold), **SJC** (read from 24h.com.vn; sjc.com.vn blocks automated requests), **PNJ** (SJC and PNJ, TPHCM). A provider that fails never blocks the others.
 
 The message (Telegram HTML quote block):
 
 ```txt
 🎉 GIA VANG SJC (09/12/2026)
 
-🥇 SJC HCM
-Mua vao: 150,000,000    Ban ra: 152,000,000
-🥈 SJC Mien Tay
-Mua vao: 149,900,000    Ban ra: 152,100,000
+🥇 SJC
+Mua vao: 132,500,000    Ban ra: 136,500,000
 ```
 
 ## 🚀 Quick start
@@ -61,7 +59,6 @@ pnpm start:dev
 | `TELEGRAM_WEBHOOK_SECRET` | yes | Secret Telegram echoes on every webhook call (`A-Z a-z 0-9 _ -`) |
 | `TELEGRAM_CHAT_ID` | yes | The private chat that gets prices |
 | `TELEGRAM_GROUP_ID` | no | `@name` or `-100…` of the group; `disabled` turns it off |
-| `MIHONG_COOKIE` | no | Mi Hong session cookie; `disabled` sends none |
 | `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD` | no | Docs switch and their Basic auth off localhost |
 
 Secrets are declared in `cloudflare.config.ts`; local values live in `.env` (gitignored). In production they are GitHub repository secrets of the same names, uploaded by every deploy; every binding is required, so set an unused one to `disabled`.
@@ -109,7 +106,7 @@ curl -X POST "$WORKER_URL/telegram/set-webhook" -H "Authorization: Bearer $API_K
 |---|---|---|
 | Repository secret | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with **Edit Cloudflare Workers**, scoped to your account |
 | Repository secret | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account id |
-| Repository secrets | `API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_GROUP_ID`, `MIHONG_COOKIE`, `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD` | The Worker's secrets; every deploy uploads them under the same names, so the first deploy creates the Worker with them. Unused: `disabled` |
+| Repository secrets | `API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_GROUP_ID`, `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD` | The Worker's secrets; every deploy uploads them under the same names, so the first deploy creates the Worker with them. Unused: `disabled` |
 | Repository secret (optional) | `NOTIFY_API_KEY` | base-hono-buzz's `NOTIFY_API_KEY`, for the deploy report; without it the report is skipped |
 
 A value changed by hand on the Worker is replaced at the next deploy, so change the GitHub secret instead. Full steps, the cron and the webhook in `docs/deployment.md`.
@@ -141,6 +138,7 @@ src/
 assets/icon.svg  the app icon
 .github/         deploy.yml, worker-secrets.env (secret names only)
 test/workflow/   checks deploy.yml
+openspec/        specs per capability and open changes
 ```
 
-See `docs/` for the architecture, what changed from the Apps Script, and the rules.
+See `docs/` for the architecture, what changed from the Apps Script, and the rules. Behaviour is specified in `openspec/specs/` (one spec per capability; changes in `openspec/changes/`, see `docs/openspec.md`).

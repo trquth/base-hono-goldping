@@ -28,6 +28,8 @@ export type HttpRequestOptions = {
    * non-JSON body gives `data` undefined instead of throwing. Only the status then tells success.
    */
   lenient?: boolean
+  /** For HTML pages: `data` is the body as text, not parsed. Network and timeout failures still throw. */
+  text?: boolean
 }
 
 export type HttpResponse<T> = {
@@ -42,8 +44,10 @@ const DEFAULT_TIMEOUT_MS = 10_000
  * The one way to call another service: a timeout, JSON in and out, and failures that never leak the URL.
  * A non-2xx status is returned (callers read error bodies); only a missing or non-JSON response throws.
  */
+export async function httpRequest(url: string, options: HttpRequestOptions & { text: true }): Promise<HttpResponse<string>>
+export async function httpRequest<T = unknown>(url: string, options?: HttpRequestOptions): Promise<HttpResponse<T>>
 export async function httpRequest<T = unknown>(url: string, options: HttpRequestOptions = {}): Promise<HttpResponse<T>> {
-  const { method = 'GET', headers, json, form, timeoutMs = DEFAULT_TIMEOUT_MS, lenient = false } = options
+  const { method = 'GET', headers, json, form, timeoutMs = DEFAULT_TIMEOUT_MS, lenient = false, text = false } = options
   const init: RequestInit = {
     method,
     headers: json === undefined ? headers : { 'content-type': 'application/json', ...headers },
@@ -65,6 +69,7 @@ export async function httpRequest<T = unknown>(url: string, options: HttpRequest
   } catch (error) {
     throw new HttpClientError(isTimeout(error) ? 'timeout' : 'network')
   }
+  if (text) return { status: res.status, ok: res.ok, data: raw as T }
   try {
     return { status: res.status, ok: res.ok, data: JSON.parse(raw) as T }
   } catch {

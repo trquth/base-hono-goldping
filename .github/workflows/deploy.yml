@@ -118,7 +118,6 @@ jobs:
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_GROUP_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
-          MIHONG_COOKIE: ${{ secrets.MIHONG_COOKIE }}
           SWAGGER_ENABLED: ${{ secrets.SWAGGER_ENABLED }}
           SWAGGER_USER: ${{ secrets.SWAGGER_USER }}
           SWAGGER_PASSWORD: ${{ secrets.SWAGGER_PASSWORD }}
@@ -131,7 +130,6 @@ jobs:
           [ -n "$TELEGRAM_WEBHOOK_SECRET" ] || missing="$missing TELEGRAM_WEBHOOK_SECRET"
           [ -n "$TELEGRAM_CHAT_ID" ] || missing="$missing TELEGRAM_CHAT_ID"
           [ -n "$TELEGRAM_GROUP_ID" ] || missing="$missing TELEGRAM_GROUP_ID"
-          [ -n "$MIHONG_COOKIE" ] || missing="$missing MIHONG_COOKIE"
           [ -n "$SWAGGER_ENABLED" ] || missing="$missing SWAGGER_ENABLED"
           [ -n "$SWAGGER_USER" ] || missing="$missing SWAGGER_USER"
           [ -n "$SWAGGER_PASSWORD" ] || missing="$missing SWAGGER_PASSWORD"
@@ -154,7 +152,6 @@ jobs:
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_GROUP_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
-          MIHONG_COOKIE: ${{ secrets.MIHONG_COOKIE }}
           SWAGGER_ENABLED: ${{ secrets.SWAGGER_ENABLED }}
           SWAGGER_USER: ${{ secrets.SWAGGER_USER }}
           SWAGGER_PASSWORD: ${{ secrets.SWAGGER_PASSWORD }}

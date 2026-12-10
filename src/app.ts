@@ -35,7 +35,7 @@ export function createApp(deps: AppDeps = {}): OpenAPIHono<AppEnv> {
   app.openAPIRegistry.registerComponent('securitySchemes', 'Bearer', { type: 'http', scheme: 'bearer' })
 
   app.use('*', async (c, next) => {
-    c.set('prices', deps.prices ?? createGoldPrices(c.env))
+    c.set('prices', deps.prices ?? createGoldPrices())
     c.set('notifiers', deps.notifiers ?? createNotifiers(c.env))
     c.set('webhook', deps.webhook ?? createWebhook(c.env))
     await next()

@@ -13,7 +13,6 @@ Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env`
 | `TELEGRAM_WEBHOOK_SECRET` | 1 to 256 characters of `A-Z a-z 0-9 _ -`; Telegram echoes it in `X-Telegram-Bot-Api-Secret-Token`; empty rejects every webhook call |
 | `TELEGRAM_CHAT_ID` | the private chat that gets the prices (a number) |
 | `TELEGRAM_GROUP_ID` | the group/channel: `@name` for a public one, `-100…` for a private one; `disabled` turns the group off |
-| `MIHONG_COOKIE` | optional Mi Hong `Cookie` header value (for example `laravel_session=…`); `disabled` sends none. Try without it first |
 | `SWAGGER_ENABLED` | `true` turns on `/docs` and `/docs-json`; keep `false` in production unless needed |
 | `SWAGGER_USER`, `SWAGGER_PASSWORD` | Basic auth for the docs off localhost; set any value even while the docs are off |
 
@@ -48,7 +47,7 @@ Only GitHub's `actions/*` and `pnpm/action-setup` are used, none of them gets a 
 **One-time setup**
 
 1. Create a Cloudflare API token with **Edit Cloudflare Workers**, scoped to this account.
-2. Add these repository secrets (Settings → Secrets and variables → Actions → New repository secret). The first eleven are required; the deploy stops before shipping and names any that is missing. GitHub secrets cannot be empty, so an optional one is `disabled`.
+2. Add these repository secrets (Settings → Secrets and variables → Actions → New repository secret). The first ten are required; the deploy stops before shipping and names any that is missing. GitHub secrets cannot be empty, so an optional one is `disabled`.
 
    | Repository secret | Value |
    |---|---|
@@ -59,8 +58,7 @@ Only GitHub's `actions/*` and `pnpm/action-setup` are used, none of them gets a 
    | `TELEGRAM_WEBHOOK_SECRET` | `A-Z a-z 0-9 _ -`, 1 to 256 characters |
    | `TELEGRAM_CHAT_ID` | the private chat id |
    | `TELEGRAM_GROUP_ID` | `@name`, `-100…`, or `disabled` |
-   | `MIHONG_COOKIE` | the cookie, or `disabled` |
-   | `SWAGGER_ENABLED` | `false` (or `true`) |
+      | `SWAGGER_ENABLED` | `false` (or `true`) |
    | `SWAGGER_USER`, `SWAGGER_PASSWORD` | any value; a strong password if the docs are on |
    | `NOTIFY_API_KEY` (optional) | buzz's `NOTIFY_API_KEY`, to get deploy reports |
 

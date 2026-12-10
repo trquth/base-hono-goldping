@@ -8,12 +8,8 @@ const PER_TAEL = 10
 export class MiHongGoldPriceRepository extends GoldPriceRepository {
   readonly provider = 'mihong' as const
 
-  constructor(private readonly cookie?: string) {
-    super()
-  }
-
   async fetch(): Promise<GoldPrices> {
-    const items = await fetchMiHongItems(this.cookie)
+    const items = await fetchMiHongItems()
     const sjc = items.find((i) => i.code === 'SJC')
     return {
       provider: this.provider,

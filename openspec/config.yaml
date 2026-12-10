@@ -1,0 +1,12 @@
+schema: spec-driven
+
+context: |
+  Gold Ping (Hono on Cloudflare Workers, pnpm). It fetches Vietnam gold prices (Mi Hong, SJC, PNJ) and sends
+  them to Telegram on a daily cron, through POST /notify, and when a button of the bot's menu is pressed
+  (Telegram webhook). A change is named `<type>-<capability>-<MM-YY>` (type: feat, fix, refactor, perf, docs,
+  test, chore; date = month and year it was opened), for example `fix-gold-price-providers-12-26`. Its spec is
+  `specs/<capability>/spec.md`, where the capability is a stable kebab-case noun phrase with no type and no
+  date (`prices-route`, `gold-price-providers`). A change that only modifies an archived capability uses
+  MODIFIED requirements that restate the whole requirement and keep its scenario names. Scenarios name the
+  HTTP method and path, the status and the ErrorCode, and quote user-visible messages exactly. Write
+  artifacts in English. Full rules: docs/openspec.md.
