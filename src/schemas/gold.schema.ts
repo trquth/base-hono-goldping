@@ -1,7 +1,7 @@
 import { z } from '@hono/zod-openapi'
 import { PROVIDERS, TARGETS } from '../common/gold/types.ts'
 
-export const providerSchema = z.enum(PROVIDERS, 'Must be mihong, sjc, pnj or doji.')
+export const providerSchema = z.enum(PROVIDERS, 'Must be mihong, sjc, doji or pnj.')
 
 export const goldQuoteSchema = z.object({
   label: z.string().openapi({ example: 'SJC' }),

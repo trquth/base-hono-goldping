@@ -4,7 +4,7 @@
 
 # Base Hono Goldping
 
-**Vietnam gold prices (Mi Hong, SJC, PNJ, DOJI) in Telegram.**
+**Vietnam gold prices (Mi Hong, SJC, DOJI, PNJ) in Telegram.**
 
 A Hono API on Cloudflare Workers, converted from the Google Apps Script project `gold-prices`. It posts the day's gold prices to a Telegram chat and group every morning, on demand through an API, and when someone taps a button of the bot's menu.
 
@@ -21,24 +21,31 @@ A Hono API on Cloudflare Workers, converted from the Google Apps Script project 
 
 | | What | How |
 |---|---|---|
-| ⏰ | **Daily broadcast** | Cron `0 1 * * *` (UTC = 08:00 Vietnam) sends every board and the menu to the chat and the group |
-| 🔘 | **Menu buttons** | `🏆 Mi Hong`, `🏅 SJC`, `🎖️ PNJ`, `💎 DOJI` under the menu message; a press posts that board (Telegram webhook) |
-| 📣 | `POST /notify` | Send boards + menu now, to `chat` or `group`, for all or some providers |
+| ⏰ | **Daily broadcast** | Cron `0 1 * * *` (UTC = 08:00 Vietnam) sends one message with every board and the menu buttons to the chat and the group |
+| 🔘 | **Menu buttons** | `🏆 Mi Hong`, `🏅 SJC`, `💎 DOJI`, `🎖️ PNJ` attached to each message; a press posts that board, again with the buttons (Telegram webhook) |
+| 📣 | `POST /notify` | Send one message with the boards and the buttons now, to `chat` or `group`, for all or some providers |
 | 📊 | `GET /prices`, `GET /prices/{provider}` | The current boards as JSON |
 | 🔗 | `POST /telegram/set-webhook`, `GET /telegram/webhook-info` | Register the bot's webhook |
 | 🩺 | `GET /health`, `GET /` | Public liveness |
 | 🔔 | `GET /favicon.svg`, `GET /favicon.ico` | Public app icon (`assets/icon.svg`), served as `image/svg+xml` |
 | 📖 | `/docs`, `/docs-json` | Swagger UI / OpenAPI 3.1, off unless `SWAGGER_ENABLED=true` |
 
-Providers: **Mi Hong** (SJC and ring gold), **SJC** (read from 24h.com.vn; sjc.com.vn blocks automated requests), **PNJ** (SJC and PNJ, TPHCM), **DOJI** (SJC bar in TP HCM, the "DOJI SG" row of the same 24h.com.vn page). A provider that fails never blocks the others.
+Providers: **Mi Hong** (SJC and ring gold), **SJC** (read from 24h.com.vn; sjc.com.vn blocks automated requests), **DOJI** (SJC bar in TP HCM, the "DOJI SG" row of the same 24h.com.vn page), **PNJ** (SJC and PNJ, TPHCM). A provider that fails never blocks the others.
 
-The message (Telegram HTML quote block):
+One message per notification: one Telegram HTML quote block per board, a blank line between boards (prices in millions of VND per tael), then the buttons:
 
 ```txt
-🎉 GIA VANG SJC (09/12/2026)
-
+1. GIÁ VÀNG MI HONG · 10/12/2026 12:12
 🥇 SJC
-Mua vao: 132,500,000    Ban ra: 136,500,000
+Mua 134,8 tr · Bán 136,3 tr
+💍 Vàng nhẫn
+Mua 134,8 tr · Bán 136,3 tr
+
+2. GIÁ VÀNG SJC · 10/12/2026
+🥇 SJC
+Mua 132,5 tr · Bán 136,5 tr
+...
+[🏆 Mi Hong] [🏅 SJC] [💎 DOJI] [🎖️ PNJ]
 ```
 
 ## 🚀 Quick start
@@ -131,7 +138,7 @@ src/
   index.ts, app.ts, scheduled.ts   Worker entry (fetch + cron), app wiring
   routes/        health, favicon, prices, notify, telegram
   services/      message formatting, broadcast, webhook updates, cron job
-  repositories/  GoldPriceRepository (MiHong/SJC/PNJ/DOJI), NotificationRepository (Telegram), webhook
+  repositories/  GoldPriceRepository (MiHong/SJC/DOJI/PNJ), NotificationRepository (Telegram), webhook
   schemas/       Zod schemas
   lib/           mihong, gia-vang-24h (SJC, DOJI), pnj, telegram clients
   common/        gold types + factories, http envelope/errors/client, auth, test fakes

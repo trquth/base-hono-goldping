@@ -1,6 +1,6 @@
 # Architecture
 
-A Hono app on Cloudflare Workers. It is the port of the Google Apps Script project `gold-prices`: four price sources (Mi Hong, SJC, PNJ, DOJI) and a Telegram bot with an inline menu. Three things start work:
+A Hono app on Cloudflare Workers. It is the port of the Google Apps Script project `gold-prices`: four price sources (Mi Hong, SJC, DOJI, PNJ) and a Telegram bot with an inline menu. Three things start work:
 
 | Trigger | Apps Script | Worker |
 |---|---|---|
@@ -46,10 +46,12 @@ Every provider returns the same shape (`common/gold/types.ts`): `GoldPrices { pr
 
 | Provider | Source | Quotes |
 |---|---|---|
-| `mihong` | `GET api.mihong.com/v1/gold-prices?market=domestic` (a bare JSON array, price per chi, x10; no cookie) | SJC, Vang nhan (code 999) |
+| `mihong` | `GET api.mihong.com/v1/gold-prices?market=domestic` (a bare JSON array, price per chi, x10; no cookie) | SJC, Vàng nhẫn (code 999) |
 | `sjc` | `GET www.24h.com.vn/gia-vang-hom-nay-c425.html` (HTML: the `data-seach="sjc"` row, today's buy/sell in thousands of VND; date from "Hôm nay (dd/mm/yyyy)") | SJC |
-| `pnj` | `GET edge-api.pnj.io/ecom-frontend/v3/get-gold-price`, location TPHCM (thousands of VND) | SJC, PNJ |
 | `doji` | the same 24h.com.vn page as `sjc`, row `data-seach="doji_sg"` ("DOJI SG" = TP HCM) | SJC (TP HCM) |
+| `pnj` | `GET edge-api.pnj.io/ecom-frontend/v3/get-gold-price`, location TPHCM (thousands of VND) | SJC, PNJ |
+
+Providers are always in this order (`PROVIDERS`): boards, buttons, `GET /prices`.
 
 A provider that does not answer with usable data throws `502 PROVIDER_ERROR` (`{ provider }`). One provider failing never blocks the others in a broadcast.
 
@@ -59,7 +61,7 @@ A provider that does not answer with usable data throws `502 PROVIDER_ERROR` (`{
 
 ## Menu buttons
 
-`broadcast` sends each board, then the menu "Xem gia VANG hom nay tai" with one button per provider. `callback_data` is `MIHONG`, `SJC`, `PNJ`, `DOJI` for the chat and `MIHONG_GROUP`, `SJC_GROUP`, `PNJ_GROUP`, `DOJI_GROUP` for the group (the first three unchanged from the Apps Script, so old menu messages keep working). Pressing one: the webhook answers the callback, sends that board to that destination and shows the menu again.
+Every notification is ONE message: `broadcast` fetches the providers in parallel and sends the boards that answered (one quote block each, in provider order) with one button per provider attached; there is no separate menu message. `callback_data` is `MIHONG`, `SJC`, `DOJI`, `PNJ` for the chat and `MIHONG_GROUP`, `SJC_GROUP`, `DOJI_GROUP`, `PNJ_GROUP` for the group (`MIHONG`, `SJC` and `PNJ` unchanged from the Apps Script, so old menu messages keep working). Pressing one: the webhook answers the callback, sends one message with that board and the buttons to that destination.
 
 ## HTTP contract
 
@@ -68,7 +70,7 @@ A provider that does not answer with usable data throws `502 PROVIDER_ERROR` (`{
 | `GET /`, `GET /health` | none | liveness |
 | `GET /favicon.svg`, `GET /favicon.ico` | none | the app icon (`image/svg+xml`, cached a day); no envelope, not in OpenAPI |
 | `GET /prices`, `GET /prices/{provider}` | bearer `API_KEY` | current boards as JSON (`/prices` lists `failed` providers) |
-| `POST /notify` | bearer | body `{ target?: 'chat'\|'group', providers?: [...] }`: send boards + menu now |
+| `POST /notify` | bearer | body `{ target?: 'chat'\|'group', providers?: [...] }`: send one message with the boards + buttons now |
 | `POST /telegram/webhook` | `X-Telegram-Bot-Api-Secret-Token` = `TELEGRAM_WEBHOOK_SECRET` | Telegram updates (always 200 once authenticated) |
 | `POST /telegram/set-webhook` | bearer | register the webhook (`{ url? }`, default this Worker) |
 | `GET /telegram/webhook-info` | bearer | what Telegram has on file |
@@ -83,6 +85,6 @@ Responses (all but the favicon) use one envelope: `{ success, data, message, tim
 - **DOJI is new.** The Apps Script had no DOJI board; it reads DOJI's TP HCM price from the 24h.com.vn page the SJC board already uses.
 - **PNJ uses one source.** The old HTML scraper (`fetchPNJGoldPrice`) is gone; the JSON API (`PNJ v2`) the chat menu already used serves every path. (The old group button passed scraped HTML to the v2 template, which could not work.)
 - **Webhook is authenticated** with Telegram's secret token; the Apps Script endpoint was open to anyone.
-- **Telegram HTML instead of MarkdownV2**, so no manual escaping of `.`, `(` and `-`; values are escaped with `escapeHtml`. The text is unchanged (same wording, no diacritics).
+- **Telegram HTML instead of MarkdownV2**, so no manual escaping of `.`, `(` and `-`; values are escaped with `escapeHtml`. The text is restyled: Vietnamese with diacritics, each board titled "1. GIÁ VÀNG <NAME> · <time>" (numbered 1, 2, 3..., no icon) with its quotes directly below and a blank line between boards, and "Mua 134,8 tr · Bán 136,3 tr" with prices in millions (`formatPrice`).
 - Button presses now also call `answerCallbackQuery`, which stops the spinner.
 - Failures are logged by error code only and never block the other providers; an empty or failed provider sends nothing, as before.

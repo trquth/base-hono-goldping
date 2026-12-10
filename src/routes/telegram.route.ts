@@ -22,7 +22,7 @@ const webhook = createRoute({
   tags,
   summary: 'Telegram webhook (called by Telegram)',
   description:
-    'Receives updates from Telegram; a pressed menu button sends that provider\'s prices. Requires the `X-Telegram-Bot-Api-Secret-Token` header (`TELEGRAM_WEBHOOK_SECRET`). Always answers 200 once the secret is right, so Telegram does not retry.',
+    'Receives updates from Telegram; a pressed menu button sends one message with that provider\'s board and the menu buttons. Requires the `X-Telegram-Bot-Api-Secret-Token` header (`TELEGRAM_WEBHOOK_SECRET`). Always answers 200 once the secret is right, so Telegram does not retry.',
   request: { body: { required: true, content: { 'application/json': { schema: telegramUpdateSchema } } } },
   responses: { 200: okResponse(z.object({ received: z.literal(true) }), 'The update was handled or ignored.'), 401: unauthorizedResponse }
 })

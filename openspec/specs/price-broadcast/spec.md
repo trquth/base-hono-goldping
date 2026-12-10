@@ -18,15 +18,15 @@ The system SHALL send each board as one Telegram HTML message in a quote block: 
 - **THEN** its buy is shown as `_`
 
 ### Requirement: Menu
-The system SHALL follow the boards with the menu "Xem gia <b>VANG</b> hom nay tai" (chat) or "Xem gia <b>VANG</b> hom nay tai:" (group) and one inline button per provider: "🏆 Mi Hong", "🏅 SJC", "🎖️ PNJ", whose `callback_data` is `MIHONG`, `SJC`, `PNJ` for the chat and `MIHONG_GROUP`, `SJC_GROUP`, `PNJ_GROUP` for the group.
+The system SHALL follow the boards with the menu "Xem gia <b>VANG</b> hom nay tai" (chat) or "Xem gia <b>VANG</b> hom nay tai:" (group) and one inline button per provider: "🏆 Mi Hong", "🏅 SJC", "🎖️ PNJ", "💎 DOJI", whose `callback_data` is `MIHONG`, `SJC`, `PNJ`, `DOJI` for the chat and `MIHONG_GROUP`, `SJC_GROUP`, `PNJ_GROUP`, `DOJI_GROUP` for the group.
 
 #### Scenario: Chat menu buttons
 - **WHEN** a broadcast to the chat ends
-- **THEN** the last message has the buttons with `callback_data` `MIHONG`, `SJC`, `PNJ`
+- **THEN** the last message has the buttons with `callback_data` `MIHONG`, `SJC`, `PNJ`, `DOJI`
 
 #### Scenario: Group menu buttons
 - **WHEN** a broadcast to the group ends
-- **THEN** the buttons' `callback_data` are `MIHONG_GROUP`, `SJC_GROUP`, `PNJ_GROUP`
+- **THEN** the buttons' `callback_data` are `MIHONG_GROUP`, `SJC_GROUP`, `PNJ_GROUP`, `DOJI_GROUP`
 
 ### Requirement: Broadcast
 The system SHALL send the boards of the given providers in order, then the menu; a provider that fails SHALL be logged by error code only, marked `failed` and never block the others. When every provider failed it SHALL send no menu and fail with status 502 `PROVIDER_ERROR` "No gold price provider answered.". A Telegram failure SHALL stop the broadcast with status 502 `TELEGRAM_ERROR` "Could not reach Telegram." (with `Retry-After` when Telegram rate-limits).

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode, err, AppError } from '../../src/common/http/error-code.ts'
 import { InMemoryGoldPriceRepository, InMemoryNotificationRepository } from '../../src/common/testing/fakes.ts'
-import { callbackData, formatGoldMessage, parseCallbackData } from '../../src/services/gold-message.service.ts'
+import { callbackData, formatGoldMessage, formatPrice, menuButtons, parseCallbackData } from '../../src/services/gold-message.service.ts'
 import { broadcast } from '../../src/services/gold-price.service.ts'
 import { runDailyBroadcast } from '../../src/services/scheduled.service.ts'
 import { handleTelegramUpdate } from '../../src/services/telegram-update.service.ts'
@@ -13,19 +13,34 @@ beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}))
 afterEach(() => vi.restoreAllMocks())
 
 describe('formatGoldMessage', () => {
-  it('writes a quote block with grouped prices and "_" for a missing one', () => {
+  it('writes a quote block with the numbered title, the time and prices in millions, "—" for a missing one', () => {
     expect(formatGoldMessage(board('mihong'))).toBe(
-      '<blockquote><b>🎉 GIA VANG MI HONG (09/12/2026)</b>\n\n' +
-        '🥇 <b>SJC</b>\n<i>Mua vao</i>: <b>150,000,000</b>    <i>Ban ra</i>: <b>152,000,000</b>\n' +
-        '💍 <b>Vang nhan</b>\n<i>Mua vao</i>: <b>_</b>    <i>Ban ra</i>: <b>_</b></blockquote>'
+      '<blockquote><b>1. GIÁ VÀNG MI HONG</b> · 09/12/2026\n' +
+        '🥇 <b>SJC</b>\n<i>Mua</i> <b>150 tr</b> · <i>Bán</i> <b>152 tr</b>\n' +
+        '💍 <b>Vàng nhẫn</b>\n<i>Mua</i> <b>—</b> · <i>Bán</i> <b>—</b></blockquote>'
     )
+  })
+
+  it.each([
+    [134_800_000, '134,8 tr'],
+    [136_350_000, '136,35 tr'],
+    [150_000_000, '150 tr'],
+    [1_234_500_000, '1.234,5 tr'],
+    [999_999, '1 tr'],
+    [132_456_789, '132,46 tr'],
+    [null, '—']
+  ])('formatPrice(%j) is %j', (value, text) => expect(formatPrice(value)).toBe(text))
+
+  it('gives each button its provider emoji', () => {
+    expect(menuButtons('chat').map((b) => b.text)).toEqual(['🏆 Mi Hong', '🏅 SJC', '💎 DOJI', '🎖️ PNJ'])
   })
 
   it('escapes values from the source and drops the date when there is none', () => {
     const msg = formatGoldMessage(
       board('pnj', { updatedAt: null, quotes: [{ label: '<b>&', emoji: '🥇', buy: 1, sell: 2 }] })
     )
-    expect(msg).toContain('<b>🎉 GIA VANG PNJ</b>')
+    expect(msg).toContain('<b>1. GIÁ VÀNG PNJ</b>\n🥇')
+    expect(msg.split('\n')[0]).not.toContain(' · ')
     expect(msg).toContain('&lt;b&gt;&amp;')
   })
 })
@@ -45,12 +60,20 @@ describe('callback data', () => {
 })
 
 describe('broadcast', () => {
-  it('sends each board, then the menu with one button per provider', async () => {
+  it('sends one message with every board and one button per provider', async () => {
     const chat = new InMemoryNotificationRepository('chat')
     const results = await broadcast([new InMemoryGoldPriceRepository('mihong', board('mihong')), new InMemoryGoldPriceRepository('sjc', board('sjc'))], chat)
     expect(results).toEqual({ mihong: 'sent', sjc: 'sent' })
-    expect(chat.sent).toHaveLength(3)
-    expect(chat.sentWith[2]!.buttons!.map((b) => b.data)).toEqual(['MIHONG', 'SJC', 'PNJ', 'DOJI'])
+    expect(chat.sent).toHaveLength(1)
+    expect(chat.sent[0]).toContain('GIÁ VÀNG MI HONG')
+    expect(chat.sent[0]).toContain('GIÁ VÀNG SJC')
+    expect(chat.sent[0]).toMatch(/^<blockquote><b>1\. /)
+    expect(chat.sent[0]).toContain('</blockquote>\n\n<blockquote><b>2. ')
+    expect(chat.sent[0]).toContain('<b>1. GIÁ VÀNG MI HONG</b>')
+    expect(chat.sent[0]).toContain('<b>2. GIÁ VÀNG SJC</b>')
+    expect(chat.sent[0]!.indexOf('MI HONG')).toBeLessThan(chat.sent[0]!.indexOf('GIÁ VÀNG SJC'))
+    expect(chat.sent[0]).not.toContain('Xem gia')
+    expect(chat.sentWith[0]!.buttons!.map((b) => b.data)).toEqual(['MIHONG', 'SJC', 'DOJI', 'PNJ'])
   })
 
   it('a failing provider does not block the others and is marked failed', async () => {
@@ -60,7 +83,10 @@ describe('broadcast', () => {
       group
     )
     expect(results).toEqual({ mihong: 'failed', sjc: 'sent' })
-    expect(group.sentWith.at(-1)!.buttons!.map((b) => b.data)).toContain('SJC_GROUP')
+    expect(group.sent).toHaveLength(1)
+    expect(group.sent[0]).toContain('GIÁ VÀNG SJC')
+    expect(group.sent[0]).not.toContain('MI HONG')
+    expect(group.sentWith[0]!.buttons!.map((b) => b.data)).toContain('SJC_GROUP')
   })
 
   it('throws PROVIDER_ERROR and sends nothing when every provider fails', async () => {
@@ -80,13 +106,14 @@ describe('broadcast', () => {
 describe('handleTelegramUpdate', () => {
   const sources = [new InMemoryGoldPriceRepository('sjc', board('sjc')), new InMemoryGoldPriceRepository('pnj', providerFailure())]
 
-  it('answers the button, sends that board to the button\'s own destination and shows the menu again', async () => {
+  it('answers the button, sends that board with the menu buttons to the button\'s own destination, as one message', async () => {
     const chat = new InMemoryNotificationRepository('chat')
     const group = new InMemoryNotificationRepository('group')
     await handleTelegramUpdate({ callback_query: { id: 'cb1', data: 'SJC_GROUP' } }, sources, [chat, group])
     expect(group.acknowledged).toEqual(['cb1'])
-    expect(group.sent).toHaveLength(2)
-    expect(group.sent[0]).toContain('GIA VANG SJC')
+    expect(group.sent).toHaveLength(1)
+    expect(group.sent[0]).toContain('GIÁ VÀNG SJC')
+    expect(group.sentWith[0]!.buttons!.map((b) => b.data)).toEqual(['MIHONG_GROUP', 'SJC_GROUP', 'DOJI_GROUP', 'PNJ_GROUP'])
     expect(chat.sent).toEqual([])
   })
 
@@ -116,6 +143,6 @@ describe('runDailyBroadcast', () => {
     const chat = new InMemoryNotificationRepository('chat', err(502, ErrorCode.TELEGRAM_ERROR, 'x'))
     const group = new InMemoryNotificationRepository('group')
     await expect(runDailyBroadcast([new InMemoryGoldPriceRepository('sjc', board('sjc'))], [chat, group])).resolves.toBeUndefined()
-    expect(group.sent).toHaveLength(2)
+    expect(group.sent).toHaveLength(1)
   })
 })

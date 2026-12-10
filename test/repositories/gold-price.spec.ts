@@ -26,7 +26,7 @@ describe('MiHongGoldPriceRepository', () => {
       updatedAt: '09/12/2026 08:00',
       quotes: [
         { emoji: '🥇', label: 'SJC', buy: 150_000_000, sell: 152_000_000 },
-        { emoji: '💍', label: 'Vang nhan', buy: 149_000_000, sell: 151_000_000 }
+        { emoji: '💍', label: 'Vàng nhẫn', buy: 149_000_000, sell: 151_000_000 }
       ]
     })
     expect(String(fetch.mock.calls[0]![0])).toBe('https://api.mihong.com/v1/gold-prices?market=domestic')

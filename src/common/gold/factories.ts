@@ -21,8 +21,8 @@ export function createGoldPrices(): GoldPriceRepository[] {
   return [
     new MiHongGoldPriceRepository(),
     new SjcGoldPriceRepository(),
-    new PnjGoldPriceRepository(),
-    new DojiGoldPriceRepository()
+    new DojiGoldPriceRepository(),
+    new PnjGoldPriceRepository()
   ]
 }
 

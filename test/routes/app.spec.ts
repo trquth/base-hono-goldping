@@ -21,8 +21,8 @@ function setup(over: AppDeps = {}) {
     prices: [
       new InMemoryGoldPriceRepository('mihong', board('mihong')),
       new InMemoryGoldPriceRepository('sjc', err(502, ErrorCode.PROVIDER_ERROR, 'x')),
-      new InMemoryGoldPriceRepository('pnj', board('pnj')),
-      new InMemoryGoldPriceRepository('doji', board('doji'))
+      new InMemoryGoldPriceRepository('doji', board('doji')),
+      new InMemoryGoldPriceRepository('pnj', board('pnj'))
     ],
     notifiers: [chat, group],
     webhook,
@@ -76,7 +76,7 @@ describe('GET /prices', () => {
     const res = await setup().call('/prices')
     expect(res.status).toBe(200)
     const { data } = await read(res)
-    expect(data.prices.map((p: { provider: string }) => p.provider)).toEqual(['mihong', 'pnj', 'doji'])
+    expect(data.prices.map((p: { provider: string }) => p.provider)).toEqual(['mihong', 'doji', 'pnj'])
     expect(data.failed).toEqual(['sjc'])
   })
 
@@ -96,7 +96,7 @@ describe('GET /prices', () => {
     expect((await read(await call('/prices/doji'))).data.provider).toBe('doji')
     const unknown = await call('/prices/gold')
     expect(unknown.status).toBe(422)
-    expect((await read(unknown)).error.message).toBe('Must be mihong, sjc, pnj or doji.')
+    expect((await read(unknown)).error.message).toBe('Must be mihong, sjc, doji or pnj.')
   })
 })
 
@@ -105,8 +105,8 @@ describe('POST /notify', () => {
     const { post, chat, group } = setup()
     const res = await post('/notify', {})
     expect(res.status).toBe(200)
-    expect((await read(res)).data).toEqual({ sent: true, target: 'chat', results: { mihong: 'sent', sjc: 'failed', pnj: 'sent', doji: 'sent' } })
-    expect(chat.sent).toHaveLength(4)
+    expect((await read(res)).data).toEqual({ sent: true, target: 'chat', results: { mihong: 'sent', sjc: 'failed', doji: 'sent', pnj: 'sent' } })
+    expect(chat.sent).toHaveLength(1)
     expect(group.sent).toEqual([])
   })
 
@@ -114,13 +114,13 @@ describe('POST /notify', () => {
     const { post, group } = setup()
     const res = await post('/notify', { target: 'group', providers: ['pnj'] })
     expect((await read(res)).data.results).toEqual({ pnj: 'sent' })
-    expect(group.sent).toHaveLength(2)
+    expect(group.sent).toHaveLength(1)
   })
 
   it('ignores a caller-supplied chat id', async () => {
     const { post, chat } = setup()
     expect((await post('/notify', { chat_id: '999' })).status).toBe(200)
-    expect(chat.sent).toHaveLength(4)
+    expect(chat.sent).toHaveLength(1)
   })
 
   it('answers 503 NOT_CONFIGURED when the target has no destination', async () => {
@@ -173,7 +173,7 @@ describe('POST /telegram/webhook', () => {
     const res = await post('/telegram/webhook', update, { 'x-telegram-bot-api-secret-token': SECRET })
     expect(res.status).toBe(200)
     expect(chat.acknowledged).toEqual(['cb1'])
-    expect(chat.sent).toHaveLength(2)
+    expect(chat.sent).toHaveLength(1)
   })
 
   it('answers 200 for updates it does not use, and when the provider fails', async () => {

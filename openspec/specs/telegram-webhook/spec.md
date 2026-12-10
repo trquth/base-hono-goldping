@@ -7,15 +7,15 @@ Lets the bot's menu buttons work: Telegram posts each button press to the Worker
 ## Requirements
 
 ### Requirement: Button press
-The system SHALL handle a POST `/telegram/webhook` update with a `callback_query` whose `data` is a menu code (`MIHONG`, `SJC`, `PNJ`, optionally with `_GROUP`) by answering the callback (`answerCallbackQuery`), sending that provider's board to the destination the code names, and sending the menu again.
+The system SHALL handle a POST `/telegram/webhook` update with a `callback_query` whose `data` is a menu code (`MIHONG`, `SJC`, `PNJ`, `DOJI`, optionally with `_GROUP`) by answering the callback (`answerCallbackQuery`), sending that provider's board to the destination the code names, and sending the menu again.
 
 #### Scenario: Chat button
 - **WHEN** Telegram posts a callback with `data` "SJC"
 - **THEN** the callback is answered, the SJC board and the menu are sent to the chat, and the response status is 200
 
 #### Scenario: Group button
-- **WHEN** Telegram posts a callback with `data` "PNJ_GROUP"
-- **THEN** the PNJ board and the group menu are sent to the group
+- **WHEN** Telegram posts a callback with `data` "DOJI_GROUP"
+- **THEN** the DOJI board and the group menu are sent to the group
 
 ### Requirement: Always acknowledge Telegram
 The system SHALL answer every authenticated POST `/telegram/webhook` with status 200 and `data` `{ received: true }`, so Telegram does not retry: unknown codes, updates without a callback and unconfigured destinations are ignored, and failures are logged by error code only.

@@ -20,7 +20,7 @@ export const board = (provider: Provider, over: Partial<GoldPrices> = {}): GoldP
   updatedAt: '09/12/2026',
   quotes: [
     { label: 'SJC', emoji: '🥇', buy: 150_000_000, sell: 152_000_000 },
-    { label: 'Vang nhan', emoji: '💍', buy: null, sell: null }
+    { label: 'Vàng nhẫn', emoji: '💍', buy: null, sell: null }
   ],
   ...over
 })

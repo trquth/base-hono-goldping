@@ -2,7 +2,7 @@ import type { GoldPriceRepository } from '../repositories/gold-price.repository.
 import type { NotificationRepository } from '../repositories/notification.repository.ts'
 import { broadcast, failureCode } from './gold-price.service.ts'
 
-/** The cron job: every board and the menu to every configured destination (chat and group). Never throws. */
+/** The cron job: one message with every board and the menu buttons to every configured destination (chat and group). Never throws. */
 export async function runDailyBroadcast(sources: GoldPriceRepository[], notifiers: NotificationRepository[]): Promise<void> {
   const settled = await Promise.allSettled(notifiers.map((n) => broadcast(sources, n)))
   settled.forEach((s, i) => {

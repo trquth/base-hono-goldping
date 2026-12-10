@@ -19,7 +19,7 @@ const send = createRoute({
   tags: ['Notify'],
   summary: 'Send the gold prices to Telegram now',
   description:
-    'Sends each provider\'s board, then the menu, to the private `chat` (default) or the `group`. The destination ids are fixed by the server. A provider that fails is marked `failed` and never blocks the others.',
+    'Sends one message with every provider\'s board and the menu buttons to the private `chat` (default) or the `group`. The destination ids are fixed by the server. A provider that fails is marked `failed` and never blocks the others.',
   security: [{ Bearer: [] }],
   request: { body: { required: true, content: { 'application/json': { schema: notifySchema } } } },
   responses: {

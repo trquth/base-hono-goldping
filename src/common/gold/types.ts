@@ -1,8 +1,8 @@
 /** The gold price sources. */
-export const PROVIDERS = ['mihong', 'sjc', 'pnj', 'doji'] as const
+export const PROVIDERS = ['mihong', 'sjc', 'doji', 'pnj'] as const
 export type Provider = (typeof PROVIDERS)[number]
 
-export const PROVIDER_LABEL: Record<Provider, string> = { mihong: 'Mi Hong', sjc: 'SJC', pnj: 'PNJ', doji: 'DOJI' }
+export const PROVIDER_LABEL: Record<Provider, string> = { mihong: 'Mi Hong', sjc: 'SJC', doji: 'DOJI', pnj: 'PNJ' }
 
 /** Where Telegram messages go: the private `chat`, or the public `group`. Both ids are fixed by the server. */
 export const TARGETS = ['chat', 'group'] as const

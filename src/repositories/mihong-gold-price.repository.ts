@@ -14,7 +14,7 @@ export class MiHongGoldPriceRepository extends GoldPriceRepository {
     return {
       provider: this.provider,
       updatedAt: sjc?.dateTime ?? null,
-      quotes: [quote('🥇', 'SJC', sjc), quote('💍', 'Vang nhan', items.find((i) => i.code === '999'))]
+      quotes: [quote('🥇', 'SJC', sjc), quote('💍', 'Vàng nhẫn', items.find((i) => i.code === '999'))]
     }
   }
 }

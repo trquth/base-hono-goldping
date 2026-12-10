@@ -2,11 +2,11 @@ import type { GoldPriceRepository } from '../repositories/gold-price.repository.
 import type { NotificationRepository } from '../repositories/notification.repository.ts'
 import type { TelegramUpdate } from '../schemas/telegram.schema.ts'
 import { parseCallbackData } from './gold-message.service.ts'
-import { failureCode, sendMenu, sendPrices } from './gold-price.service.ts'
+import { failureCode, sendBoards } from './gold-price.service.ts'
 
 /**
  * Handles a pressed menu button: answers the callback, sends that provider's board to the button's own destination
- * (the server fixes it, never the clicker's chat) and shows the menu again. Anything else in the update is ignored.
+ * (the server fixes it, never the clicker's chat) as one message with the menu buttons. Anything else in the update is ignored.
  * It never throws: Telegram must get a 200, or it retries the same update.
  */
 export async function handleTelegramUpdate(
@@ -24,8 +24,7 @@ export async function handleTelegramUpdate(
 
   try {
     await notifier.acknowledge(callback.id)
-    await sendPrices(source, notifier)
-    await sendMenu(notifier)
+    await sendBoards([await source.fetch()], notifier)
   } catch (error) {
     console.error(`telegram callback ${parsed.provider} failed: ${failureCode(error)}`)
   }
