@@ -7,18 +7,18 @@ Sends the boards and the menu to Telegram on demand.
 ## Requirements
 
 ### Requirement: Send now
-The system SHALL accept an authorized POST `/notify` with the JSON body `{ target?: "chat" | "group", providers?: ["mihong" | "sjc" | "pnj" | "doji", ...] }` (target defaults to `chat`, providers to all), broadcast to that destination, and answer status 200 with `data` `{ sent: true, target, results }`.
+The system SHALL accept an authorized POST `/notify` with the JSON body `{ target?: "chat" | "group", providers?: ["mihong" | "sjc" | "doji" | "pnj", ...] }` (target defaults to `chat`, providers to all), broadcast to that destination as one message with the boards and the menu buttons, and answer status 200 with `data` `{ sent: true, target, results }`.
 
 #### Scenario: Default target
 - **WHEN** an authorized client sends POST `/notify` with `{}`
-- **THEN** every board and the menu go to the chat and the response status is 200 with `target` "chat"
+- **THEN** one message with every board and the buttons goes to the chat and the response status is 200 with `target` "chat"
 
 #### Scenario: Some providers to the group
 - **WHEN** an authorized client sends POST `/notify` with `{ "target": "group", "providers": ["sjc", "doji"] }`
-- **THEN** only the SJC and DOJI boards and the menu go to the group, and `results` has `sjc` and `doji`
+- **THEN** one message with only the SJC and DOJI boards and the buttons goes to the group, and `results` has `sjc` and `doji`
 
 ### Requirement: Notify errors
-The system SHALL answer status 422 `VALIDATION_ERROR` for an invalid body ("Must be chat or group.", "Must be mihong, sjc, pnj or doji.", "Name at least one provider.", "Malformed JSON."), status 503 `NOT_CONFIGURED` "Telegram <target> is not configured." when that destination has no bot token or id, and the broadcast's 502 errors otherwise.
+The system SHALL answer status 422 `VALIDATION_ERROR` for an invalid body ("Must be chat or group.", "Must be mihong, sjc, doji or pnj.", "Name at least one provider.", "Malformed JSON."), status 503 `NOT_CONFIGURED` "Telegram <target> is not configured." when that destination has no bot token or id, and the broadcast's 502 errors otherwise.
 
 #### Scenario: Unknown target
 - **WHEN** an authorized client sends POST `/notify` with `{ "target": "everyone" }`

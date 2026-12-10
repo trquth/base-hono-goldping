@@ -46,3 +46,4 @@ The archived specs in `openspec/specs/` describe the app as it is:
 | `release-script` | `pnpm release` (`scripts/release.sh`) |
 | `manage-menu` | `pnpm manage` (`scripts/manage.sh`) |
 | `api-key-generator` | `pnpm generate:key` |
+| `webhook-script` | `pnpm webhook` (`scripts/set-webhook.sh`) |

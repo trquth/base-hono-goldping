@@ -7,7 +7,7 @@ Reads the current gold price from each source and maps it to one shape, `GoldPri
 ## Requirements
 
 ### Requirement: Mi Hong source
-The system SHALL read Mi Hong's board from GET `https://api.mihong.com/v1/gold-prices?market=domestic`, a JSON array, without any cookie, and map the items with code `SJC` and `999` to the quotes "SJC" (🥇) and "Vang nhan" (💍), multiplying the per-chi prices by 10; `updatedAt` is the SJC item's `dateTime`. An empty array or any other shape SHALL be a provider failure.
+The system SHALL read Mi Hong's board from GET `https://api.mihong.com/v1/gold-prices?market=domestic`, a JSON array, without any cookie, and map the items with code `SJC` and `999` to the quotes "SJC" (🥇) and "Vàng nhẫn" (💍), multiplying the per-chi prices by 10; `updatedAt` is the SJC item's `dateTime`. An empty array or any other shape SHALL be a provider failure.
 
 #### Scenario: Mi Hong board
 - **WHEN** Mi Hong answers `[{ code: "SJC", buyingPrice: 15000000, sellingPrice: 15200000, dateTime: "09/12/2026 08:00" }, { code: "999", ... }]`

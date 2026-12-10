@@ -106,7 +106,7 @@ The Worker is `goldping`, served at `https://goldping.tranquthien.workers.dev`. 
 ```bash
 pnpm release --dry-run   # run the checks, change nothing
 pnpm release             # bump, commit, tag and push: the tag deploys
-curl -X POST "$WORKER_URL/telegram/set-webhook" -H "Authorization: Bearer $API_KEY"   # once, after the first deploy
+pnpm webhook             # once, after the first deploy: activate the Telegram webhook
 ```
 
 | Where | Name | Value |
@@ -128,6 +128,7 @@ A value changed by hand on the Worker is replaced at the next deploy, so change 
 | `pnpm test` | Run the Vitest suite |
 | `pnpm generate:key` | Print a new random `API_KEY` (nothing is written; paste it into `.env` and the GitHub secret `API_KEY`) |
 | `pnpm release [patch\|minor\|major\|x.y.z] [--dry-run]` | Check, bump, tag and push a release; the tag deploys |
+| `pnpm webhook [url] [--info]` | Activate the Telegram webhook on the deployed Worker (`set-webhook`, then `webhook-info`); the key comes from `.env` and is never printed |
 | `pnpm manage [action]` | Interactive menu of the everyday commands |
 | `pnpm run deploy` | Deploy from your machine with `cf deploy` (releases normally go through the tag workflow, which replaces the Worker's secrets with the GitHub ones) |
 

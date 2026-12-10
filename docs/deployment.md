@@ -22,7 +22,16 @@ Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env`
 
 ## Telegram webhook
 
-After the first deploy (and whenever the Worker URL changes), register the webhook once:
+After the first deploy (and whenever the Worker URL or `TELEGRAM_WEBHOOK_SECRET` changes), register the webhook once:
+
+```bash
+pnpm webhook                                   # set-webhook + webhook-info on https://goldping.tranquthien.workers.dev
+pnpm webhook https://other.workers.dev         # another Worker (or WORKER_URL in .env)
+pnpm webhook --webhook-url https://gold.example.com/telegram/webhook
+pnpm webhook --info                            # only show what Telegram has on file
+```
+
+`scripts/set-webhook.sh` reads `API_KEY` from the shell or `.env` (never printed; passed to curl through stdin), so it must equal the Worker's `API_KEY` (the GitHub secret). A failed call exits 1 with a hint (401: the keys differ; 503: the bot token or webhook secret is not set on the Worker). By hand:
 
 ```bash
 curl -X POST "$WORKER_URL/telegram/set-webhook" -H "Authorization: Bearer $API_KEY"
@@ -62,7 +71,7 @@ Only GitHub's `actions/*` and `pnpm/action-setup` are used, none of them gets a 
    | `SWAGGER_USER`, `SWAGGER_PASSWORD` | any value; a strong password if the docs are on |
    | `NOTIFY_API_KEY` (optional) | buzz's `NOTIFY_API_KEY`, to get deploy reports |
 
-3. Push a version tag (`pnpm release`) or run the workflow by hand: the first deploy creates the Worker with its secrets. Then register the webhook (above).
+3. Push a version tag (`pnpm release`) or run the workflow by hand: the first deploy creates the Worker with its secrets. Then run `pnpm webhook` to activate the Telegram webhook (above).
 4. Optional: to require an approval before each deploy, add required reviewers to the `production` environment (Settings → Environments).
 
 **Release**
