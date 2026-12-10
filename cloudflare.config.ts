@@ -1,0 +1,29 @@
+import { bindings, defineConfig, triggers } from 'cf/config'
+import * as entrypoint from './src/index.ts' with { type: 'cf-worker' }
+
+export default defineConfig({
+  worker: {
+    // The Worker's name: deployed at https://goldping.<account-subdomain>.workers.dev
+    name: 'goldping',
+    compatibilityDate: '2026-10-06',
+    entrypoint,
+    // Cron triggers run in UTC. 01:00 UTC is 08:00 in Asia/Ho_Chi_Minh: the daily price broadcast.
+    triggers: [triggers.scheduled({ schedule: '0 1 * * *' })],
+    env: {
+      // Secrets: local values go in .env (see .env.example).
+      API_KEY: bindings.secret(),
+      TELEGRAM_BOT_TOKEN: bindings.secret(),
+      // Secret Telegram sends back in X-Telegram-Bot-Api-Secret-Token on every webhook call (A-Z a-z 0-9 _ -).
+      TELEGRAM_WEBHOOK_SECRET: bindings.secret(),
+      // Private chat that gets the prices. The group is optional: leave it "disabled" to turn it off.
+      TELEGRAM_CHAT_ID: bindings.secret(),
+      TELEGRAM_GROUP_ID: bindings.secret(),
+      // Optional Mi Hong session cookie ("disabled" or empty to send none).
+      MIHONG_COOKIE: bindings.secret(),
+      // API docs (/docs, /docs-json): off unless SWAGGER_ENABLED is "true"; then behind Basic auth.
+      SWAGGER_ENABLED: bindings.secret(),
+      SWAGGER_USER: bindings.secret(),
+      SWAGGER_PASSWORD: bindings.secret()
+    }
+  }
+})
