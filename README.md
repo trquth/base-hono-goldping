@@ -24,7 +24,7 @@ A Hono API on Cloudflare Workers, converted from the Google Apps Script project 
 | ⏰ | **Daily broadcast** | Cron `0 1 * * *` (UTC = 08:00 Vietnam) sends one message with every board and the menu buttons to the chat and the group |
 | 🔘 | **Menu buttons** | `🏆 Mi Hong`, `🏅 SJC`, `💎 DOJI`, `🎖️ PNJ` attached to each message; a press posts that board, again with the buttons (Telegram webhook) |
 | 📣 | `POST /notify` | Send one message with the boards and the buttons now, to `chat` or `group`, for all or some providers |
-| 📊 | `GET /prices`, `GET /prices/{provider}` | The current boards as JSON, each quote with `buyChange` / `sellChange` (read-only) |
+| 📊 | `GET /prices`, `GET /prices/{provider}` | The current boards as JSON, each quote with `buyChange` / `sellChange` (also saves the prices) |
 | 📈 | **Price changes** | The latest prices per provider are kept in Workers KV (`PRICES`); each message shows how a price moved since it last changed: `(+0,5)` / `(−0,2)` |
 | 🔗 | `POST /telegram/set-webhook`, `GET /telegram/webhook-info` | Register the bot's webhook |
 | 🩺 | `GET /health`, `GET /` | Public liveness |

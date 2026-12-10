@@ -14,14 +14,14 @@
 ## 3. Wiring
 
 - [x] 3.1 `broadcast(..., history)`, `handleTelegramUpdate(..., history)`, `runDailyBroadcast(..., history)` save
-- [x] 3.2 `AppDeps.history` / `c.var.history` in `src/app.ts`; notify and telegram routes pass it; prices route reads without saving; quote schema gains `buyChange` / `sellChange`
+- [x] 3.2 `AppDeps.history` / `c.var.history` in `src/app.ts`; notify and telegram routes pass it; prices route saves too; quote schema gains `buyChange` / `sellChange`
 
 ## 4. Tests
 
 - [x] 4.1 `test/services/price-change.spec.ts`: first sight, increase, decrease, unchanged keeps the change, second move, null ignored, idempotent, new label
 - [x] 4.2 `test/repositories/price-history.spec.ts`: get, put, bad JSON
 - [x] 4.3 `test/services/gold.spec.ts`: `formatChange`, quote line, broadcast saves and shows changes, failing history still sends
-- [x] 4.4 `test/routes/app.spec.ts`: GET `/prices` changes without writing, POST `/notify` writes; `test/lib/factories.spec.ts`
+- [x] 4.4 `test/routes/app.spec.ts`: GET `/prices` shows the changes and saves (no new write when unchanged), POST `/notify` writes; `test/lib/factories.spec.ts`
 
 ## 5. Docs and checks
 

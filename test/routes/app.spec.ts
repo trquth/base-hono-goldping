@@ -112,16 +112,19 @@ describe('price changes', () => {
     return history
   }
 
-  it('GET /prices and /prices/{provider} return the changes without saving', async () => {
+  it('GET /prices and /prices/{provider} return the changes and save the prices', async () => {
     const history = saved()
     const { call } = setup({ history })
-    for (let i = 0; i < 2; i++) {
-      const all = (await read(await call('/prices'))).data
-      expect(all.prices[0].quotes[0]).toMatchObject({ label: 'SJC', buyChange: 500_000, sellChange: null })
-    }
+    const first = (await read(await call('/prices'))).data
+    expect(first.prices[0].quotes[0]).toMatchObject({ label: 'SJC', buyChange: 500_000, sellChange: null })
+    expect(history.records.get('mihong')!.quotes.SJC).toMatchObject({ buy: 150_000_000, buyPrev: 149_500_000 })
+    const writes = history.writes
+    expect(writes).toBeGreaterThan(0)
+    // Unchanged prices: the same change is shown and nothing new is written.
+    const second = (await read(await call('/prices'))).data
+    expect(second.prices[0].quotes[0].buyChange).toBe(500_000)
     expect((await read(await call('/prices/mihong'))).data.quotes[0].buyChange).toBe(500_000)
-    expect(history.writes).toBe(0)
-    expect(history.records.get('mihong')!.quotes.SJC!.buy).toBe(149_500_000)
+    expect(history.writes).toBe(writes)
   })
 
   it('POST /notify saves the prices and shows the changes', async () => {

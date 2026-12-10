@@ -16,7 +16,7 @@ const all = createRoute({
   tags,
   summary: 'Current gold prices from every provider',
   description:
-    'A provider that does not answer is listed in `failed`. Answers 502 only when none answered. Each quote has `buyChange` / `sellChange`: VND since that price last changed (read-only: this route never saves prices).',
+    'A provider that does not answer is listed in `failed`. Answers 502 only when none answered. Each quote has `buyChange` / `sellChange`: VND since that price last changed. The prices are saved, like a message.',
   security,
   responses: { 200: okResponse(pricesAllSchema, 'The boards that could be fetched.'), 401: unauthorizedResponse, 502: deliveryResponse }
 })
@@ -40,7 +40,7 @@ export const pricesRoute = new OpenAPIHono<AppEnv>({ defaultHook: validationHook
     if (prices.length === 0) {
       throw err(502, ErrorCode.PROVIDER_ERROR, 'No gold price provider answered.', { providers: failed })
     }
-    return ok(c, { prices: await trackChanges(prices, c.var.history, { save: false }), failed }, 200)
+    return ok(c, { prices: await trackChanges(prices, c.var.history, { save: true }), failed }, 200)
   })
   .openapi(one, async (c) => {
     const { provider } = c.req.valid('param')
@@ -53,6 +53,6 @@ export const pricesRoute = new OpenAPIHono<AppEnv>({ defaultHook: validationHook
       console.error(`gold ${provider} failed: ${failureCode(error)}`)
       throw error
     }
-    const [withChange] = await trackChanges([board], c.var.history, { save: false })
+    const [withChange] = await trackChanges([board], c.var.history, { save: true })
     return ok(c, withChange!, 200)
   })

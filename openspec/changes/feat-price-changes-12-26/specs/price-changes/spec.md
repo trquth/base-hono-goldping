@@ -7,7 +7,7 @@ Shows how each price moved: the Worker saves the latest prices per provider and 
 ## ADDED Requirements
 
 ### Requirement: Saved prices
-The system SHALL keep, per provider, the latest prices in the Workers KV namespace `PRICES` under the key `latest:<provider>`: for each quote label `buy`, `sell` and their previous different values `buyPrev` / `sellPrev` (null until a price has changed once). Every board sent to Telegram (POST `/notify`, the cron, the Apps Script pushes, a menu button press) SHALL update it.
+The system SHALL keep, per provider, the latest prices in the Workers KV namespace `PRICES` under the key `latest:<provider>`: for each quote label `buy`, `sell` and their previous different values `buyPrev` / `sellPrev` (null until a price has changed once). Every board sent to Telegram (POST `/notify`, the cron, the Apps Script pushes, a menu button press) and every call of GET `/prices` or `/prices/{provider}` SHALL update it.
 
 #### Scenario: First save
 - **WHEN** a board is broadcast and no record exists for its provider
@@ -48,11 +48,11 @@ The system SHALL show a change right after its price, as a plain signed amount i
 - **THEN** its quote lines show no change
 
 ### Requirement: Changes in the API
-The system SHALL add `buyChange` and `sellChange` (VND, or null) to each quote of GET `/prices` and GET `/prices/{provider}`, computed with the same rule, and SHALL NOT save them, so reading the API never moves the baseline.
+The system SHALL add `buyChange` and `sellChange` (VND, or null) to each quote of GET `/prices` and GET `/prices/{provider}`, computed with the same rule, and SHALL save the prices like a message.
 
-#### Scenario: Read-only
+#### Scenario: Saved by the API
 - **WHEN** an authorized client sends GET `/prices` twice after a price moved
-- **THEN** both answers show the change and the saved record is not written
+- **THEN** the first call writes the new price with the old one as its baseline, both answers show the change, and the second call writes nothing new
 
 ### Requirement: Storage never blocks
 The system SHALL send the boards even when KV cannot be read or written, without changes, logging the failure by error code only. Without a `PRICES` binding no change is shown.
