@@ -20,6 +20,10 @@ Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env`
 
 `triggers: [triggers.scheduled({ schedule: '0 1 * * *' })]` in `cloudflare.config.ts`. Cron runs in **UTC**: `0 1 * * *` is 08:00 in Vietnam. It sends every board and the menu to the chat and to the group. Change the expression there (and here) to change the time; add more `triggers.scheduled(...)` entries for more runs.
 
+More pushes to the chat during the day come from the Google Apps Script in `gas/` (setup in [gas/README.md](../gas/README.md)): it calls `POST /notify` with `{"target":"chat"}` at `HOURS` (default 11, 14, 17 Vietnam time). Keep 8 out of `HOURS` while this cron runs, or the 08:00 push is sent twice. Its `API_KEY` Script Property must equal the Worker's `API_KEY`; update it whenever the key is rotated.
+
+`.github/workflows/gas.yml` ("Push Apps Script") pushes `gas/Code.gs` and `gas/appsscript.json` to that Apps Script project with clasp, only when started on `main`: `pnpm gas:push` (`scripts/push-gas.sh`, `gh workflow run`) or the Actions tab. It writes `package.json`'s version into `Code.gs` (`VERSION`) first. It needs the repository secret `CLASPRC_JSON` (the contents of `~/.clasprc.json` from `npx @google/clasp login`; a Google refresh token, written owner-only, never printed, removed after the push) and the repository variable `GAS_SCRIPT_ID`. `test/workflow/gas.spec.ts` checks it. Setup in [gas/README.md](../gas/README.md#push-from-github-actions).
+
 ## Telegram webhook
 
 After the first deploy (and whenever the Worker URL or `TELEGRAM_WEBHOOK_SECRET` changes), register the webhook once:

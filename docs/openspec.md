@@ -47,3 +47,5 @@ The archived specs in `openspec/specs/` describe the app as it is:
 | `manage-menu` | `pnpm manage` (`scripts/manage.sh`) |
 | `api-key-generator` | `pnpm generate:key` |
 | `webhook-script` | `pnpm webhook` (`scripts/set-webhook.sh`) |
+| `gas-scheduler` | The Google Apps Script in `gas/` that calls `POST /notify` on a schedule |
+| `gas-deploy` | `pnpm gas:push` and `.github/workflows/gas.yml`: pushes `gas/` to Apps Script with clasp, with the project version |

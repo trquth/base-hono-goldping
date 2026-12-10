@@ -1,0 +1,40 @@
+# Spec Delta
+
+## Purpose
+
+GitHub Actions pushes the Apps Script in `gas/` to its Apps Script project, so the editor never has to be updated by hand.
+
+## ADDED Requirements
+
+### Requirement: Push on request
+The system SHALL run the workflow "Push Apps Script" (`.github/workflows/gas.yml`) only when started on `main`: by `pnpm gas:push` (`scripts/push-gas.sh`, which calls `gh workflow run gas.yml --ref main`) or from the Actions tab. It SHALL push `gas/` with `npx --yes @google/clasp@3.4.1 push --force`, sending only `Code.gs` and `appsscript.json` (`gas/.claspignore`).
+
+#### Scenario: Started by the script
+- **WHEN** the user runs `pnpm gas:push`
+- **THEN** the workflow runs on `main` and pushes `Code.gs` and `appsscript.json` to the Apps Script project named by `GAS_SCRIPT_ID`
+
+#### Scenario: Other change
+- **WHEN** a commit on `main` changes `gas/Code.gs` and nobody starts the workflow
+- **THEN** the workflow does not run
+
+#### Scenario: GitHub CLI missing
+- **WHEN** the user runs `pnpm gas:push` without the GitHub CLI
+- **THEN** the script exits 2 with "the GitHub CLI is not installed: brew install gh, then gh auth login"
+
+### Requirement: Version stamp
+The system SHALL, before each push, replace `var VERSION = 'dev';` in `gas/Code.gs` with `package.json`'s version, and stop the job when the placeholder is missing. The script SHALL log that version with each push, and `checkSetup` SHALL log it next to the Worker's version from GET `/health`.
+
+#### Scenario: Stamped push
+- **WHEN** the workflow runs with `package.json` at 0.1.1
+- **THEN** the pushed `Code.gs` has `var VERSION = '0.1.1';` and `pushPrices` logs "v0.1.1 sent to chat: ..."
+
+### Requirement: Credentials
+The system SHALL take the clasp credentials from the repository secret `CLASPRC_JSON` and the script id from the repository variable `GAS_SCRIPT_ID`, stop with an error naming each one that is missing, write the credentials owner-only to `~/.clasprc.json` without printing them, give the secret to no other step, and remove the file at the end of the job even when the push fails.
+
+#### Scenario: Missing settings
+- **WHEN** `CLASPRC_JSON` or `GAS_SCRIPT_ID` is not set
+- **THEN** the job fails before pushing, naming the missing one
+
+#### Scenario: Cleanup
+- **WHEN** the push fails
+- **THEN** `~/.clasprc.json` is still removed

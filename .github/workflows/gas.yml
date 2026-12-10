@@ -1,0 +1,77 @@
+# Pushes the Google Apps Script in gas/ (Code.gs, appsscript.json) to its Apps Script project with clasp. It runs
+# only when started: `pnpm gas:push` (scripts/push-gas.sh, which calls `gh workflow run`) or the Actions tab, on main.
+# Before the push it writes package.json's version into Code.gs (VERSION). The time triggers installed by
+# installTriggers keep running and always use the latest pushed code. Needs the repository secret CLASPRC_JSON (the contents of
+# ~/.clasprc.json written by `npx @google/clasp login`; it holds a Google refresh token, so it is never printed) and
+# the repository variable GAS_SCRIPT_ID (Apps Script editor → Project Settings → Script ID). See gas/README.md.
+name: Push Apps Script
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gas-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: Push gas/ to Apps Script
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check Apps Script secrets
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          GAS_SCRIPT_ID: ${{ vars.GAS_SCRIPT_ID }}
+        run: |
+          missing=""
+          [ -n "$CLASPRC_JSON" ] || missing="$missing CLASPRC_JSON(secret)"
+          [ -n "$GAS_SCRIPT_ID" ] || missing="$missing GAS_SCRIPT_ID(variable)"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing:$missing. Add them under Settings → Secrets and variables → Actions (see gas/README.md)."
+            exit 1
+          fi
+
+      - name: Write clasp credentials and project file
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          GAS_SCRIPT_ID: ${{ vars.GAS_SCRIPT_ID }}
+        run: |
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          node -e 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.clasprc.json", "utf8"))' ||
+            { echo "::error::CLASPRC_JSON is not valid JSON: paste the whole ~/.clasprc.json file."; exit 1; }
+          node -e 'require("fs").writeFileSync("gas/.clasp.json", JSON.stringify({ scriptId: process.env.GAS_SCRIPT_ID, rootDir: "." }) + "\n")'
+
+      - name: Stamp the project version
+        run: |
+          node -e '
+            const fs = require("fs");
+            const version = require("./package.json").version;
+            const file = "gas/Code.gs";
+            const src = fs.readFileSync(file, "utf8");
+            const placeholder = "var VERSION = \x27dev\x27;";
+            if (!src.includes(placeholder)) { console.error("::error::" + placeholder + " not found in " + file); process.exit(1); }
+            fs.writeFileSync(file, src.replace(placeholder, "var VERSION = \x27" + version + "\x27;"));
+            console.log("Code.gs VERSION = " + version);
+          '
+
+      - name: Push with clasp
+        working-directory: gas
+        run: npx --yes @google/clasp@3.4.1 push --force
+
+      - name: Remove clasp credentials
+        if: always()
+        run: rm -f "$HOME/.clasprc.json"

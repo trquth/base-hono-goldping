@@ -118,6 +118,10 @@ pnpm webhook             # once, after the first deploy: activate the Telegram w
 
 A value changed by hand on the Worker is replaced at the next deploy, so change the GitHub secret instead. Full steps, the cron and the webhook in `docs/deployment.md`.
 
+## ⏲️ Scheduled pushes from Google Apps Script
+
+Besides the Worker's 08:00 cron, `gas/` holds a Google Apps Script project that calls `POST /notify` (`{"target":"chat"}`) at 11:00, 14:00 and 17:00 Vietnam time (`HOURS` in `gas/Code.gs`). The key lives in its Script Properties, never in the code. Setup: [gas/README.md](gas/README.md) (paste `Code.gs` and `appsscript.json`, set `API_KEY`, run `checkSetup`, then `installTriggers`). After that, `pnpm gas:push` runs `.github/workflows/gas.yml`, which writes the project version into `Code.gs` and pushes `gas/` to Apps Script with clasp (secret `CLASPRC_JSON`, variable `GAS_SCRIPT_ID`).
+
 ## 🧰 Commands
 
 | Command | What it does |
@@ -129,6 +133,7 @@ A value changed by hand on the Worker is replaced at the next deploy, so change 
 | `pnpm generate:key` | Print a new random `API_KEY` (nothing is written; paste it into `.env` and the GitHub secret `API_KEY`) |
 | `pnpm release [patch\|minor\|major\|x.y.z] [--dry-run]` | Check, bump, tag and push a release; the tag deploys |
 | `pnpm webhook [url] [--info]` | Activate the Telegram webhook on the deployed Worker (`set-webhook`, then `webhook-info`); the key comes from `.env` and is never printed |
+| `pnpm gas:push [--watch]` | Run the "Push Apps Script" workflow on main (needs `gh`): pushes `gas/` with the project version |
 | `pnpm manage [action]` | Interactive menu of the everyday commands |
 | `pnpm run deploy` | Deploy from your machine with `cf deploy` (releases normally go through the tag workflow, which replaces the Worker's secrets with the GitHub ones) |
 
@@ -144,6 +149,7 @@ src/
   lib/           mihong, gia-vang-24h (SJC, DOJI), pnj, telegram clients
   common/        gold types + factories, http envelope/errors/client, auth, test fakes
 assets/icon.svg  the app icon
+gas/             Google Apps Script that calls POST /notify on a schedule (see gas/README.md)
 .github/         deploy.yml, worker-secrets.env (secret names only)
 test/workflow/   checks deploy.yml
 openspec/        specs per capability and open changes

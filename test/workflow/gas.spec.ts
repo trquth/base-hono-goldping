@@ -1,0 +1,107 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+
+const raw = readFileSync('.github/workflows/gas.yml', 'utf8')
+const workflow = parse(raw)
+const steps: any[] = workflow.jobs.push.steps
+const runOf = (s: any): string => s.run ?? ''
+const stepNamed = (name: string) => steps.find((s) => s.name === name)
+const CLASP = '@google/clasp@3.4.1'
+
+describe('gas workflow: triggers', () => {
+  it('runs only when started (pnpm gas:push or the Actions tab), on main', () => {
+    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch'])
+    expect(workflow.jobs.push.if).toBe("github.ref == 'refs/heads/main'")
+  })
+
+  it('is what pnpm gas:push starts', () => {
+    const script = readFileSync('scripts/push-gas.sh', 'utf8')
+    expect(script).toContain('WORKFLOW="gas.yml"')
+    expect(script).toContain('gh workflow run "$WORKFLOW" --ref "$BRANCH"')
+    expect(JSON.parse(readFileSync('package.json', 'utf8')).scripts['gas:push']).toBe('bash scripts/push-gas.sh')
+  })
+
+  it('reads the repository and never runs two pushes at once', () => {
+    expect(workflow.permissions).toEqual({ contents: 'read' })
+    expect(workflow.concurrency).toEqual({ group: 'gas-push', 'cancel-in-progress': false })
+  })
+})
+
+describe('gas workflow: push', () => {
+  it('pushes gas/ with a pinned clasp, forcing the manifest', () => {
+    const push = stepNamed('Push with clasp')
+    expect(push['working-directory']).toBe('gas')
+    expect(runOf(push)).toBe(`npx --yes ${CLASP} push --force`)
+  })
+
+  it("writes package.json's version into Code.gs before the push", () => {
+    const names = steps.map((s) => s.name)
+    expect(names.indexOf('Stamp the project version')).toBeLessThan(names.indexOf('Push with clasp'))
+    const stamp = runOf(stepNamed('Stamp the project version'))
+    expect(stamp).toContain('require("./package.json").version')
+    expect(stamp).toContain('gas/Code.gs')
+    expect(stamp).toContain('process.exit(1)')
+    // The placeholder the step replaces is in Code.gs exactly once.
+    expect(readFileSync('gas/Code.gs', 'utf8').split("var VERSION = 'dev';").length).toBe(2)
+  })
+
+  it('checks the secret and the script id before using them', () => {
+    const names = steps.map((s) => s.name)
+    expect(names.indexOf('Check Apps Script secrets')).toBeLessThan(names.indexOf('Write clasp credentials and project file'))
+    expect(names.indexOf('Write clasp credentials and project file')).toBeLessThan(names.indexOf('Push with clasp'))
+    const check = runOf(stepNamed('Check Apps Script secrets'))
+    expect(check).toContain('CLASPRC_JSON')
+    expect(check).toContain('GAS_SCRIPT_ID')
+    expect(check).toContain('exit 1')
+  })
+
+  it('writes the project file from the GAS_SCRIPT_ID variable', () => {
+    const write = stepNamed('Write clasp credentials and project file')
+    expect(write.env.GAS_SCRIPT_ID).toBe('${{ vars.GAS_SCRIPT_ID }}')
+    expect(runOf(write)).toContain('gas/.clasp.json')
+    expect(runOf(write)).toContain('rootDir')
+  })
+
+  it('pushes only Code.gs and appsscript.json', () => {
+    const ignore = readFileSync('gas/.claspignore', 'utf8').split('\n').filter((l) => l && !l.startsWith('#'))
+    expect(ignore).toEqual(['**/**', '!Code.gs', '!appsscript.json'])
+  })
+
+  it('keeps the generated .clasp.json out of git', () => {
+    expect(readFileSync('.gitignore', 'utf8').split('\n')).toContain('gas/.clasp.json')
+  })
+})
+
+describe('gas workflow: credentials', () => {
+  it('gives CLASPRC_JSON only to the check and the step that writes the credentials file', () => {
+    const using = steps.filter((s) => JSON.stringify(s).includes('secrets.CLASPRC_JSON')).map((s) => s.name)
+    expect(using).toEqual(['Check Apps Script secrets', 'Write clasp credentials and project file'])
+    expect(raw.match(/secrets\.\w+/g)!.every((m) => m === 'secrets.CLASPRC_JSON')).toBe(true)
+  })
+
+  it('writes the credentials owner-only and never prints them', () => {
+    const write = runOf(stepNamed('Write clasp credentials and project file'))
+    expect(write).toContain('umask 077')
+    expect(write).toContain('> "$HOME/.clasprc.json"')
+    for (const s of steps) {
+      expect(runOf(s)).not.toMatch(/echo[^\n]*\$CLASPRC_JSON/)
+      expect(runOf(s)).not.toMatch(/cat[^\n]*clasprc/)
+    }
+    expect(raw).not.toContain('set -x')
+  })
+
+  it('removes the credentials file even when the push fails', () => {
+    const cleanup = stepNamed('Remove clasp credentials')
+    expect(cleanup.if).toBe('always()')
+    expect(runOf(cleanup)).toContain('rm -f "$HOME/.clasprc.json"')
+    expect(steps.at(-1)).toBe(cleanup)
+  })
+
+  it('uses only GitHub actions, none of them given a secret', () => {
+    const uses = steps.filter((s) => s.uses).map((s) => s.uses)
+    expect(uses).toEqual(['actions/checkout@v7', 'actions/setup-node@v7'])
+    for (const s of steps.filter((x) => x.uses)) expect(JSON.stringify(s)).not.toContain('secrets.')
+  })
+})

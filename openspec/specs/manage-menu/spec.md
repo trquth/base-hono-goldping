@@ -7,7 +7,7 @@
 ## Requirements
 
 ### Requirement: Menu and actions
-The system SHALL show, with no argument, a numbered menu of the actions `dev`, `docs`, `health`, `env`, `key`, `check`, `typecheck`, `test`, `build`, `install`, `release-dry` and `release`, run one chosen by number or name, return to the menu afterwards and quit on `q`; with an argument it SHALL run that one action and exit with its status.
+The system SHALL show, with no argument, a numbered menu of the actions `dev`, `docs`, `health`, `env`, `key`, `check`, `typecheck`, `test`, `build`, `install`, `release-dry`, `release` and `webhook`, run one chosen by number or name, return to the menu afterwards and quit on `q`; with an argument it SHALL run that one action and exit with its status.
 
 #### Scenario: Direct action
 - **WHEN** the user runs `pnpm manage check`

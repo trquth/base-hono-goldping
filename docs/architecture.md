@@ -7,6 +7,7 @@ A Hono app on Cloudflare Workers. It is the port of the Google Apps Script proje
 | Time-driven trigger → `fetchAll` / `fetchAllToGroup` | Apps Script timer | Cron trigger `0 1 * * *` (08:00 Vietnam), `src/scheduled.ts` |
 | Menu button press → `doPost` | Web app deployed as webhook | `POST /telegram/webhook` |
 | Run by hand in the editor | `callSJCAction()`... | `POST /notify`, `GET /prices` (bearer key) |
+| (new) More pushes during the day | | Google Apps Script in `gas/`: daily time triggers (`HOURS`, default 11, 14, 17 Vietnam time) call `POST /notify` `{"target":"chat"}` with the bearer key from Script Properties |
 
 ## Layers
 
@@ -36,6 +37,7 @@ src/
   common/           gold (types, date, factories), http, auth, testing
   types/            raw.d.ts (Vite `?raw` imports)
 assets/             icon.svg (the app icon, served by favicon.route.ts, shown in README)
+gas/                Google Apps Script scheduler (Code.gs, appsscript.json): calls POST /notify on a schedule; not part of the Worker build
 .github/            workflows/deploy.yml, worker-secrets.env (names of the secrets each deploy uploads)
 test/               Vitest, mirrors src/; test/workflow checks deploy.yml
 ```

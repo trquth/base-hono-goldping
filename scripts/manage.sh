@@ -165,6 +165,11 @@ a_webhook() {
   if [ -n "$url" ]; then run bash scripts/set-webhook.sh "$url"; else run bash scripts/set-webhook.sh; fi
 }
 
+a_gas_push() {
+  header "Push the Apps Script (runs the GitHub workflow gas.yml on main)"
+  run bash scripts/push-gas.sh --watch
+}
+
 a_release_dry() {
   header "Rehearse a release (changes nothing: no commit, no tag, nothing pushed, no deploy)"
   local v
@@ -197,6 +202,7 @@ install|a_install|📦 Install dependencies|🧰 Quality
 release-dry|a_release_dry|🎭 Rehearse a release (dry run)|🏷  Release
 release|a_release|🚢 Release + deploy to production|🏷  Release
 webhook|a_webhook|🔗 Activate the Telegram webhook|🏷  Release
+gas|a_gas_push|📤 Push the Apps Script (gas/)|🏷  Release
 "
 
 items() { printf '%s\n' "$ITEMS" | grep -v '^$'; }
