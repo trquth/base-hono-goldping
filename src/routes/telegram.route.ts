@@ -56,7 +56,7 @@ const info = createRoute({
 
 export const telegramRoute = new OpenAPIHono<AppEnv>({ defaultHook: validationHook })
   .openapi(webhook, async (c) => {
-    await handleTelegramUpdate(c.req.valid('json'), c.var.prices, c.var.notifiers)
+    await handleTelegramUpdate(c.req.valid('json'), c.var.prices, c.var.notifiers, c.var.history)
     return ok(c, { received: true as const }, 200)
   })
   .openapi(register, async (c) => {

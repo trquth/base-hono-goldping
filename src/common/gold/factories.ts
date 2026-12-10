@@ -1,6 +1,7 @@
 import type { GoldPriceRepository } from '../../repositories/gold-price.repository.ts'
 import { MiHongGoldPriceRepository } from '../../repositories/mihong-gold-price.repository.ts'
 import type { NotificationRepository } from '../../repositories/notification.repository.ts'
+import { KvPriceHistoryRepository, type PriceHistoryRepository } from '../../repositories/price-history.repository.ts'
 import { PnjGoldPriceRepository } from '../../repositories/pnj-gold-price.repository.ts'
 import { DojiGoldPriceRepository } from '../../repositories/doji-gold-price.repository.ts'
 import { SjcGoldPriceRepository } from '../../repositories/sjc-gold-price.repository.ts'
@@ -34,6 +35,11 @@ export function createNotifiers(env: NotifierEnv): NotificationRepository[] {
   if (isSet(env.TELEGRAM_CHAT_ID)) notifiers.push(new TelegramNotificationRepository('chat', credentials, env.TELEGRAM_CHAT_ID))
   if (isSet(env.TELEGRAM_GROUP_ID)) notifiers.push(new TelegramNotificationRepository('group', credentials, env.TELEGRAM_GROUP_ID))
   return notifiers
+}
+
+/** The saved latest prices, in the KV namespace PRICES; undefined (no changes shown) when it is not bound. */
+export function createPriceHistory(env: Partial<Pick<Env, 'PRICES'>>): PriceHistoryRepository | undefined {
+  return env.PRICES ? new KvPriceHistoryRepository(env.PRICES) : undefined
 }
 
 export function createWebhook(env: WebhookEnv): TelegramWebhookRepository | undefined {

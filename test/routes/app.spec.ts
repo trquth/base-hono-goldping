@@ -5,6 +5,7 @@ import { ErrorCode, err } from '../../src/common/http/error-code.ts'
 import {
   InMemoryGoldPriceRepository,
   InMemoryNotificationRepository,
+  InMemoryPriceHistoryRepository,
   InMemoryTelegramWebhookRepository
 } from '../../src/common/testing/fakes.ts'
 import { board, read } from '../helpers.ts'
@@ -97,6 +98,39 @@ describe('GET /prices', () => {
     const unknown = await call('/prices/gold')
     expect(unknown.status).toBe(422)
     expect((await read(unknown)).error.message).toBe('Must be mihong, sjc, doji or pnj.')
+  })
+})
+
+describe('price changes', () => {
+  // Mi Hong's SJC buy was 149 500 000 before it moved to 150 000 000 (board('mihong')).
+  const saved = () => {
+    const history = new InMemoryPriceHistoryRepository()
+    history.records.set('mihong', {
+      savedAt: '2026-12-10T00:00:00.000Z',
+      quotes: { SJC: { buy: 149_500_000, sell: 152_000_000, buyPrev: null, sellPrev: null } }
+    })
+    return history
+  }
+
+  it('GET /prices and /prices/{provider} return the changes without saving', async () => {
+    const history = saved()
+    const { call } = setup({ history })
+    for (let i = 0; i < 2; i++) {
+      const all = (await read(await call('/prices'))).data
+      expect(all.prices[0].quotes[0]).toMatchObject({ label: 'SJC', buyChange: 500_000, sellChange: null })
+    }
+    expect((await read(await call('/prices/mihong'))).data.quotes[0].buyChange).toBe(500_000)
+    expect(history.writes).toBe(0)
+    expect(history.records.get('mihong')!.quotes.SJC!.buy).toBe(149_500_000)
+  })
+
+  it('POST /notify saves the prices and shows the changes', async () => {
+    const history = saved()
+    const { post, chat } = setup({ history })
+    expect((await post('/notify', {})).status).toBe(200)
+    expect(chat.sent[0]).toContain('<i>Mua</i> <b>150 tr</b> (+0,5)')
+    expect(history.records.get('mihong')!.quotes.SJC).toMatchObject({ buy: 150_000_000, buyPrev: 149_500_000 })
+    expect([...history.records.keys()].sort()).toEqual(['doji', 'mihong', 'pnj'])
   })
 })
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode, err, AppError } from '../../src/common/http/error-code.ts'
-import { InMemoryGoldPriceRepository, InMemoryNotificationRepository } from '../../src/common/testing/fakes.ts'
-import { callbackData, formatGoldMessage, formatPrice, menuButtons, parseCallbackData } from '../../src/services/gold-message.service.ts'
+import { InMemoryGoldPriceRepository, InMemoryNotificationRepository, InMemoryPriceHistoryRepository } from '../../src/common/testing/fakes.ts'
+import { callbackData, formatChange, formatGoldMessage, formatPrice, menuButtons, parseCallbackData } from '../../src/services/gold-message.service.ts'
 import { broadcast } from '../../src/services/gold-price.service.ts'
 import { runDailyBroadcast } from '../../src/services/scheduled.service.ts'
 import { handleTelegramUpdate } from '../../src/services/telegram-update.service.ts'
@@ -57,6 +57,60 @@ describe('callback data', () => {
   })
 
   it.each(['', 'GOLD', '_GROUP', 'sjc'])('rejects %j', (data) => expect(parseCallbackData(data)).toBeNull())
+})
+
+describe('price changes in the message', () => {
+  it.each([
+    [500_000, ' (+0,5)'],
+    [-200_000, ' (−0,2)'],
+    [1_250_000, ' (+1,25)'],
+    [3_000, ' (+0,01)'],
+    [-3_000, ' (−0,01)'],
+    [0, ''],
+    [null, ''],
+    [undefined, '']
+  ])('formatChange(%j) is %j', (delta, text) => expect(formatChange(delta)).toBe(text))
+
+  it('puts each change right after its price, and nothing when there is none', () => {
+    const msg = formatGoldMessage(
+      board('sjc', { quotes: [{ label: 'SJC', emoji: '🥇', buy: 134_800_000, sell: 136_300_000, buyChange: 500_000, sellChange: -200_000 }] })
+    )
+    expect(msg).toContain('<i>Mua</i> <b>134,8 tr</b> (+0,5) · <i>Bán</i> <b>136,3 tr</b> (−0,2)')
+    expect(formatGoldMessage(board('sjc'))).toContain('<i>Mua</i> <b>150 tr</b> · <i>Bán</i> <b>152 tr</b>')
+  })
+})
+
+describe('broadcast with saved prices', () => {
+  const sjc = (buy: number) => new InMemoryGoldPriceRepository('sjc', board('sjc', { quotes: [{ label: 'SJC', emoji: '🥇', buy, sell: 152_000_000 }] }))
+
+  it('saves the prices, then shows how they moved on the next broadcast', async () => {
+    const history = new InMemoryPriceHistoryRepository()
+    const chat = new InMemoryNotificationRepository('chat')
+    await broadcast([sjc(149_500_000)], chat, history)
+    expect(chat.sent[0]).not.toContain('(+')
+    expect(history.records.get('sjc')!.quotes.SJC!.buy).toBe(149_500_000)
+    await broadcast([sjc(150_000_000)], chat, history)
+    expect(chat.sent[1]).toContain('<i>Mua</i> <b>150 tr</b> (+0,5) · <i>Bán</i> <b>152 tr</b>')
+    expect(history.writes).toBe(2)
+    await broadcast([sjc(150_000_000)], chat, history)
+    expect(chat.sent[2]).toContain('<b>150 tr</b> (+0,5)')
+    expect(history.writes).toBe(2)
+  })
+
+  it('still sends, without changes, when the saved prices cannot be read', async () => {
+    const chat = new InMemoryNotificationRepository('chat')
+    const results = await broadcast([sjc(150_000_000)], chat, new InMemoryPriceHistoryRepository(new Error('kv down')))
+    expect(results).toEqual({ sjc: 'sent' })
+    expect(chat.sent).toHaveLength(1)
+    expect(chat.sent[0]).not.toContain('(+')
+  })
+
+  it('a button press saves too', async () => {
+    const history = new InMemoryPriceHistoryRepository()
+    const chat = new InMemoryNotificationRepository('chat')
+    await handleTelegramUpdate({ callback_query: { id: 'p', data: 'SJC' } }, [sjc(150_000_000)], [chat], history)
+    expect(history.records.has('sjc')).toBe(true)
+  })
 })
 
 describe('broadcast', () => {

@@ -21,7 +21,10 @@ export default defineConfig({
       // API docs (/docs, /docs-json): off unless SWAGGER_ENABLED is "true"; then behind Basic auth.
       SWAGGER_ENABLED: bindings.secret(),
       SWAGGER_USER: bindings.secret(),
-      SWAGGER_PASSWORD: bindings.secret()
+      SWAGGER_PASSWORD: bindings.secret(),
+      // The latest prices per provider (key latest:<provider>), to show increases and decreases.
+      // Local: a local namespace; production: provisioned on the first deploy.
+      PRICES: bindings.kv()
     }
   }
 })

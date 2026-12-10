@@ -36,6 +36,6 @@ export const notifyRoute = new OpenAPIHono<AppEnv>({ defaultHook: validationHook
   const notifier = c.var.notifiers.find((n) => n.target === target)
   if (!notifier) throw err(503, ErrorCode.NOT_CONFIGURED, `Telegram ${target} is not configured.`)
   const sources = providers ? c.var.prices.filter((s) => providers.includes(s.provider)) : c.var.prices
-  const results = await broadcast(sources, notifier)
+  const results = await broadcast(sources, notifier, c.var.history)
   return ok(c, { sent: true as const, target, results }, 200)
 })

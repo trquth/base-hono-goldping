@@ -14,6 +14,9 @@ export type GoldQuote = {
   emoji: string
   buy: number | null
   sell: number | null
+  /** VND since the price last changed (see price-change.service.ts); absent or null when there is none. */
+  buyChange?: number | null
+  sellChange?: number | null
 }
 
 export type GoldPrices = {

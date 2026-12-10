@@ -4,7 +4,7 @@ The Worker is named `goldping` (`cloudflare.config.ts`), so it is served at `htt
 
 ## Bindings
 
-Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env` as `NAME=value` (copy `.env.example`). All are `bindings.secret()` and, being required bindings, must be set in production (use `disabled` for an optional one you do not use). Production values are GitHub repository secrets of the same names, uploaded by every deploy (below).
+Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env` as `NAME=value` (copy `.env.example`). All but `PRICES` are `bindings.secret()` and, being required bindings, must be set in production (use `disabled` for an optional one you do not use). Production values are GitHub repository secrets of the same names, uploaded by every deploy (below).
 
 | Name | Notes |
 |---|---|
@@ -15,6 +15,7 @@ Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env`
 | `TELEGRAM_GROUP_ID` | the group/channel: `@name` for a public one, `-100…` for a private one; `disabled` turns the group off |
 | `SWAGGER_ENABLED` | `true` turns on `/docs` and `/docs-json`; keep `false` in production unless needed |
 | `SWAGGER_USER`, `SWAGGER_PASSWORD` | Basic auth for the docs off localhost; set any value even while the docs are off |
+| `PRICES` | `bindings.kv()`: the latest prices per provider (`latest:<provider>`), for the price changes. Not a secret and not in `.env`: `cf dev` uses a local namespace, and the first `cf deploy` provisions the namespace for the Worker (the "Edit Cloudflare Workers" token template includes Workers KV edit). Holds only public prices |
 
 ## Cron
 

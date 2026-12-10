@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createGoldPrices, createNotifiers, createWebhook, isSet } from '../../src/common/gold/factories.ts'
+import { KvPriceHistoryRepository } from '../../src/repositories/price-history.repository.ts'
+import { createGoldPrices, createNotifiers, createPriceHistory, createWebhook, isSet } from '../../src/common/gold/factories.ts'
 
 describe('isSet', () => {
   it.each([undefined, '', '  ', 'disabled', 'DISABLED'])('treats %j as off', (v) => expect(isSet(v)).toBe(false))
@@ -16,6 +17,13 @@ describe('createNotifiers', () => {
   it('leaves out a destination set to disabled, and everything without a bot token', () => {
     expect(createNotifiers({ ...base, TELEGRAM_GROUP_ID: 'disabled' }).map((n) => n.target)).toEqual(['chat'])
     expect(createNotifiers({ ...base, TELEGRAM_BOT_TOKEN: '' })).toEqual([])
+  })
+})
+
+describe('createPriceHistory', () => {
+  it('uses the KV namespace PRICES when it is bound, and nothing otherwise', () => {
+    expect(createPriceHistory({ PRICES: {} as KVNamespace })).toBeInstanceOf(KvPriceHistoryRepository)
+    expect(createPriceHistory({})).toBeUndefined()
   })
 })
 

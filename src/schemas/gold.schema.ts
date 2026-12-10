@@ -7,7 +7,9 @@ export const goldQuoteSchema = z.object({
   label: z.string().openapi({ example: 'SJC' }),
   emoji: z.string().openapi({ example: '🥇' }),
   buy: z.number().nullable().openapi({ example: 150000000 }),
-  sell: z.number().nullable().openapi({ example: 152000000 })
+  sell: z.number().nullable().openapi({ example: 152000000 }),
+  buyChange: z.number().nullable().optional().openapi({ example: 500000, description: 'VND since the buy price last changed; null when unknown' }),
+  sellChange: z.number().nullable().optional().openapi({ example: -200000, description: 'VND since the sell price last changed; null when unknown' })
 })
 
 export const goldPricesSchema = z.object({

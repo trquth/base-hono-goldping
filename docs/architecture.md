@@ -16,6 +16,7 @@ routes → services → repositories (abstract)
    ↘ common/        ├─ GoldPriceRepository   → MiHong / Sjc / Pnj / Doji implementations → lib/mihong.ts, gia-vang-24h.ts, pnj.ts
                     ├─ NotificationRepository → TelegramNotificationRepository ('chat' or 'group') → lib/telegram.ts
                     ├─ TelegramWebhookRepository → TelegramApiWebhookRepository (set / info)
+                    ├─ PriceHistoryRepository → KvPriceHistoryRepository (KV namespace PRICES, key latest:<provider>)
                     └─ In-memory fakes (common/testing/fakes.ts, tests)
 
 common/gold/factories.ts builds the repositories from the environment (createGoldPrices, createNotifiers, createWebhook)
@@ -44,7 +45,7 @@ test/               Vitest, mirrors src/; test/workflow checks deploy.yml
 
 ## Data model
 
-Every provider returns the same shape (`common/gold/types.ts`): `GoldPrices { provider, updatedAt, quotes: [{ label, emoji, buy, sell }] }`, prices in VND per tael, `null` when the source has none. One formatter (`formatGoldMessage`) turns it into the Telegram HTML message, so the three old per-provider templates are one.
+Every provider returns the same shape (`common/gold/types.ts`): `GoldPrices { provider, updatedAt, quotes: [{ label, emoji, buy, sell, buyChange?, sellChange? }] }`, prices in VND per tael, `null` when the source has none; the changes are added from the saved prices (below). One formatter (`formatGoldMessage`) turns it into the Telegram HTML message, so the three old per-provider templates are one.
 
 | Provider | Source | Quotes |
 |---|---|---|
@@ -56,6 +57,14 @@ Every provider returns the same shape (`common/gold/types.ts`): `GoldPrices { pr
 Providers are always in this order (`PROVIDERS`): boards, buttons, `GET /prices`.
 
 A provider that does not answer with usable data throws `502 PROVIDER_ERROR` (`{ provider }`). One provider failing never blocks the others in a broadcast.
+
+## Price changes
+
+`services/price-change.service.ts` (pure) and `trackChanges` in `gold-price.service.ts`. The latest prices of each provider are kept in Workers KV (`PRICES`, key `latest:<provider>`): per quote label `buy`, `sell` and the previous **different** values `buyPrev` / `sellPrev`. Rule ("last different price"): a price that moved becomes the stored one and the old one its baseline; an equal or missing price keeps both, so a change stays shown until the next move. The change is current minus baseline, shown after the price as `(+0,5)` / `(−0,2)` in millions (`formatChange`; Telegram cannot colour text, so no colours or icons).
+
+- Saved by every message: `broadcast` (POST `/notify`, the cron, the Apps Script pushes) and a button press. The rule is idempotent, so the cron's parallel chat and group broadcasts agree.
+- `GET /prices` adds `buyChange` / `sellChange` without saving, so reading the API never moves the baseline.
+- KV is never a blocker: a read or write failure is logged by code and the message goes without changes; without the binding no change is shown.
 
 ## Destinations
 
@@ -84,6 +93,7 @@ Responses (all but the favicon) use one envelope: `{ success, data, message, tim
 
 - **Secrets left the source.** The bot token, chat id, group id and webhook URL (and a Mi Hong `laravel_session` cookie, no longer needed) were hard-coded in `.gs` files. They are now `bindings.secret()`s, set in production from the GitHub repository secrets of the same names by every deploy. **The old bot token was committed in plain text: revoke it with @BotFather (`/revoke`) and use a new one.**
 - **Mi Hong and SJC moved.** Mi Hong replaced `mihong.vn/api/v1/gold/prices/current` with `api.mihong.com/v1/gold-prices` (no session cookie, so `MIHONG_COOKIE` is gone). `sjc.com.vn` now answers every automated request with a Cloudflare bot challenge, so the SJC board is read from 24h.com.vn's gold page (allowed by its robots.txt), which has one national SJC quote instead of HCM and Mien Tay. `httpRequest` has a `text` mode for that page.
+- **Price changes are new**: the Apps Script kept no history; the Worker saves the latest prices in KV and shows how each moved.
 - **DOJI is new.** The Apps Script had no DOJI board; it reads DOJI's TP HCM price from the 24h.com.vn page the SJC board already uses.
 - **PNJ uses one source.** The old HTML scraper (`fetchPNJGoldPrice`) is gone; the JSON API (`PNJ v2`) the chat menu already used serves every path. (The old group button passed scraped HTML to the v2 template, which could not work.)
 - **Webhook is authenticated** with Telegram's secret token; the Apps Script endpoint was open to anyone.
