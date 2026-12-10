@@ -4,7 +4,9 @@
 # installTriggers keep running and always use the latest pushed code. Needs the repository secret CLASPRC_JSON (the contents of
 # ~/.clasprc.json written by `npx @google/clasp login`; it holds a Google refresh token, so it is never printed) and
 # GAS_SCRIPT_ID (Apps Script editor → Project Settings → Script ID), a repository variable or secret (not an
-# Environment one). See gas/README.md.
+# Environment one). The last job reports the result to Telegram through base-hono-buzz's notify.yml (POST
+# /notify/telegram/build on https://buzz.tranquthien.workers.dev, with NOTIFY_API_KEY), like the Worker deploy.
+# See gas/README.md.
 name: Push Apps Script
 
 on:
@@ -23,6 +25,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      version: ${{ steps.stamp.outputs.version }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -60,6 +64,7 @@ jobs:
           node -e 'require("fs").writeFileSync("gas/.clasp.json", JSON.stringify({ scriptId: process.env.GAS_SCRIPT_ID.trim(), rootDir: "." }) + "\n")'
 
       - name: Stamp the project version
+        id: stamp
         run: |
           node -e '
             const fs = require("fs");
@@ -70,6 +75,7 @@ jobs:
             if (!src.includes(placeholder)) { console.error("::error::" + placeholder + " not found in " + file); process.exit(1); }
             fs.writeFileSync(file, src.replace(placeholder, "var VERSION = \x27" + version + "\x27;"));
             console.log("Code.gs VERSION = " + version);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "version=" + version + "\n");
           '
 
       - name: Show the target project
@@ -130,3 +136,21 @@ jobs:
       - name: Remove clasp credentials
         if: always()
         run: rm -f "$HOME/.clasprc.json"
+
+  notify:
+    name: Report the result
+    needs: [push]
+    # Runs whether the push succeeded, failed or was cancelled
+    if: ${{ always() }}
+    uses: trquth/base-hono-buzz/.github/workflows/notify.yml@main
+    with:
+      status: ${{ needs.push.result == 'success' && 'success' || (needs.push.result == 'failure' && 'failure' || 'cancelled') }}
+      project: Gold Ping · Apps Script
+      message: ${{ needs.push.result == 'success' && format('Pushed Code.gs and appsscript.json, v{0}', needs.push.outputs.version) || '' }}
+      failed_stage: Push gas/ to Apps Script
+      # The editor link, from the variable only (the Script ID is not secret).
+      live_url: ${{ vars.GAS_SCRIPT_ID && format('https://script.google.com/d/{0}/edit', vars.GAS_SCRIPT_ID) || '' }}
+    # Posts to POST /notify/telegram/build on the buzz notifier; skipped quietly if NOTIFY_API_KEY is unset.
+    secrets:
+      NOTIFY_URL: ${{ 'https://buzz.tranquthien.workers.dev' }}
+      NOTIFY_API_KEY: ${{ secrets.NOTIFY_API_KEY }}

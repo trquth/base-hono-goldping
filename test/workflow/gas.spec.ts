@@ -110,7 +110,7 @@ describe('gas workflow: credentials', () => {
   it('gives CLASPRC_JSON only to the check and the step that writes the credentials file', () => {
     const using = steps.filter((s) => JSON.stringify(s).includes('secrets.CLASPRC_JSON')).map((s) => s.name)
     expect(using).toEqual(['Check Apps Script secrets', 'Write clasp credentials and project file'])
-    expect(new Set(raw.match(/secrets\.\w+/g))).toEqual(new Set(['secrets.CLASPRC_JSON', 'secrets.GAS_SCRIPT_ID']))
+    expect(new Set(raw.match(/secrets\.\w+/g))).toEqual(new Set(['secrets.CLASPRC_JSON', 'secrets.GAS_SCRIPT_ID', 'secrets.NOTIFY_API_KEY']))
   })
 
   it('writes the credentials owner-only and never prints them', () => {
@@ -135,5 +135,38 @@ describe('gas workflow: credentials', () => {
     const uses = steps.filter((s) => s.uses).map((s) => s.uses)
     expect(uses).toEqual(['actions/checkout@v7', 'actions/setup-node@v7'])
     for (const s of steps.filter((x) => x.uses)) expect(JSON.stringify(s)).not.toContain('secrets.')
+  })
+})
+
+describe('gas workflow: report', () => {
+  const notify = workflow.jobs.notify
+
+  it("passes the stamped version out of the push job", () => {
+    expect(stepNamed('Stamp the project version').id).toBe('stamp')
+    expect(runOf(stepNamed('Stamp the project version'))).toContain('process.env.GITHUB_OUTPUT')
+    expect(workflow.jobs.push.outputs).toEqual({ version: '${{ steps.stamp.outputs.version }}' })
+  })
+
+  it("reports every run to Telegram through base-hono-buzz's notify.yml", () => {
+    expect(notify.uses).toBe('trquth/base-hono-buzz/.github/workflows/notify.yml@main')
+    expect(notify.needs).toEqual(['push'])
+    expect(notify.if).toBe('${{ always() }}')
+    expect(notify.secrets).toEqual({
+      NOTIFY_URL: "${{ 'https://buzz.tranquthien.workers.dev' }}",
+      NOTIFY_API_KEY: '${{ secrets.NOTIFY_API_KEY }}'
+    })
+  })
+
+  it('says what was pushed, where, and which stage failed', () => {
+    expect(notify.with.project).toBe('Gold Ping · Apps Script')
+    expect(notify.with.status).toContain("needs.push.result == 'success' && 'success'")
+    expect(notify.with.status).toContain("'failure'")
+    expect(notify.with.message).toContain('needs.push.outputs.version')
+    expect(notify.with.failed_stage).toBe('Push gas/ to Apps Script')
+    expect(notify.with.live_url).toBe("${{ vars.GAS_SCRIPT_ID && format('https://script.google.com/d/{0}/edit', vars.GAS_SCRIPT_ID) || '' }}")
+  })
+
+  it('never gives the clasp credentials to the report', () => {
+    expect(JSON.stringify(notify)).not.toContain('CLASPRC_JSON')
   })
 })

@@ -63,6 +63,10 @@ A push replaces **every** file of the target project with `Code.gs` and `appsscr
 4. **Triggers**: delete the old ones (their functions no longer exist), then set `API_KEY` in Script Properties, run `checkSetup` and `installTriggers`.
 5. The old web app (`doPost`) is gone: point Telegram at the Worker with `pnpm webhook`. The old code held the bot token in plain text and the project history keeps it: revoke that token with @BotFather if you have not.
 
+## Telegram report
+
+After every push, the workflow's last job ("Report the result") sends the outcome to Telegram through base-hono-buzz's `notify.yml`, like the Worker deploy: "Gold Ping · Apps Script", the pushed version and the editor link on success, the failed stage on failure. It uses the same repository secret `NOTIFY_API_KEY` (buzz's key); without it the report is skipped quietly and the push still succeeds.
+
 ## Where did my push go?
 
 1. Open the run (Actions → Push Apps Script). Its summary shows the version, the files and the project link; in the log, "Push with clasp" should list `Code.gs` and `appsscript.json` as pushed.

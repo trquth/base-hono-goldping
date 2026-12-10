@@ -56,3 +56,14 @@ The system SHALL take the clasp credentials from the repository secret `CLASPRC_
 #### Scenario: Cleanup
 - **WHEN** the push fails
 - **THEN** `~/.clasprc.json` is still removed
+
+### Requirement: Push report to Telegram
+The system SHALL report every run of "Push Apps Script" to Telegram through base-hono-buzz's reusable `notify.yml` (POST `/notify/telegram/build` on `https://buzz.tranquthien.workers.dev`, secret `NOTIFY_API_KEY`), as project "Gold Ping · Apps Script": on success with "Pushed Code.gs and appsscript.json, v<version>" and the editor link, on failure with the stage "Push gas/ to Apps Script". Without `NOTIFY_API_KEY` the report is skipped and the run still succeeds.
+
+#### Scenario: Success
+- **WHEN** the push of version 0.1.1 succeeds
+- **THEN** Telegram gets a success report with "Pushed Code.gs and appsscript.json, v0.1.1" and the editor link
+
+#### Scenario: Failure
+- **WHEN** the push fails
+- **THEN** Telegram gets a failure report naming the stage "Push gas/ to Apps Script"
