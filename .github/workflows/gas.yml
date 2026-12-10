@@ -77,13 +77,21 @@ jobs:
         env:
           # Only the variable: an id stored as a secret would be masked (***) in the log anyway.
           GAS_SCRIPT_ID_VAR: ${{ vars.GAS_SCRIPT_ID }}
+          # true/false only, never the value: a secret of the same name masks the variable (***) in the log.
+          GAS_SCRIPT_ID_ALSO_SECRET: ${{ secrets.GAS_SCRIPT_ID != '' }}
         run: |
           version=$(node -p 'require("../package.json").version')
           echo "Version: $version"
+          note=""
           if [ -n "$GAS_SCRIPT_ID_VAR" ]; then
-            link="https://script.google.com/d/$(printf '%s' "$GAS_SCRIPT_ID_VAR" | tr -d '[:space:]')/edit"
+            id=$(printf '%s' "$GAS_SCRIPT_ID_VAR" | tr -d '[:space:]')
+            link="https://script.google.com/d/$id/edit (Script ID ends with …${id: -6})"
           else
             link="(GAS_SCRIPT_ID is a secret, so the link is hidden; set it as a repository variable to see it)"
+          fi
+          if [ "$GAS_SCRIPT_ID_ALSO_SECRET" = "true" ]; then
+            note="GAS_SCRIPT_ID is also saved as a secret, so GitHub masks it (***): delete the secret GAS_SCRIPT_ID and keep the variable."
+            echo "::warning::$note"
           fi
           echo "Apps Script project: $link"
           echo "Files to push:"
@@ -94,6 +102,7 @@ jobs:
             echo "- Version: \`$version\`"
             echo "- Project: $link"
             echo "- Files: \`Code.gs\`, \`appsscript.json\`"
+            [ -z "$note" ] || echo "- ⚠️ $note"
             echo ""
             echo "Reload the Apps Script editor to see the new code; \`VERSION\` in \`Code.gs\` shows the pushed version."
           } >> "$GITHUB_STEP_SUMMARY"

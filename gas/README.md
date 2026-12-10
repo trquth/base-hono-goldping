@@ -53,10 +53,20 @@ or Actions → Push Apps Script → Run workflow. It pushes what is on `origin/m
 
 The workflow writes the credentials owner-only, never prints them and removes them at the end; `gas/.clasp.json` is generated from `GAS_SCRIPT_ID` (gitignored) and `gas/.claspignore` keeps this README out of the push. If the run stops with "Missing: GAS_SCRIPT_ID", the ID is under an Environment or has another name: add it on the repository's Actions page, named exactly `GAS_SCRIPT_ID`. If the push fails with an authentication error, the refresh token expired or was revoked: run `clasp login` again and update `CLASPRC_JSON`.
 
+## Using an existing project (e.g. Gold Price Daily)
+
+A push replaces **every** file of the target project with `Code.gs` and `appsscript.json`. To turn the old Apps Script project (Gold Price Daily) into the scheduler:
+
+1. **Back it up**: Overview (ⓘ) → **Make a copy**.
+2. Set the repository **variable** `GAS_SCRIPT_ID` to its Script ID (Project Settings → IDs), and delete any **secret** `GAS_SCRIPT_ID`: a secret with the same value makes GitHub mask the id (`***`) in the run.
+3. `pnpm gas:push --watch`, then reload the editor: only `Code.gs` and `appsscript.json` remain.
+4. **Triggers**: delete the old ones (their functions no longer exist), then set `API_KEY` in Script Properties, run `checkSetup` and `installTriggers`.
+5. The old web app (`doPost`) is gone: point Telegram at the Worker with `pnpm webhook`. The old code held the bot token in plain text and the project history keeps it: revoke that token with @BotFather if you have not.
+
 ## Where did my push go?
 
 1. Open the run (Actions → Push Apps Script). Its summary shows the version, the files and the project link; in the log, "Push with clasp" should list `Code.gs` and `appsscript.json` as pushed.
-2. Open that link, or in your project check **Project Settings → IDs → Script ID** equals `GAS_SCRIPT_ID`. The link is shown only when `GAS_SCRIPT_ID` is a repository variable (a secret is masked).
+2. Open that link, or in your project check **Project Settings → IDs → Script ID** equals `GAS_SCRIPT_ID`. The link is shown only when `GAS_SCRIPT_ID` is a repository variable, with the Script ID's last 6 characters to compare. If it reads `***`, the same value is also saved as a secret: delete the secret and keep the variable.
 3. **Reload the editor page**: it does not refresh by itself. `Code.gs` should start with `var VERSION = '<version>';`.
 4. The workflow pushes `origin/main`: commit and push your `gas/` changes before `pnpm gas:push`.
 

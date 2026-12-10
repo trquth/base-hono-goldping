@@ -29,11 +29,18 @@ The system SHALL, before each push, replace `var VERSION = 'dev';` in `gas/Code.
 - **THEN** the pushed `Code.gs` has `var VERSION = '0.1.1';` and `pushPrices` logs "v0.1.1 sent to chat: ..."
 
 ### Requirement: Push report
-The system SHALL, before pushing, log the version, the files clasp will push (`clasp status`) and the editor link `https://script.google.com/d/<GAS_SCRIPT_ID>/edit` (only when the id is a repository variable, since a secret is masked), and write them to the job summary. When the push fails it SHALL print a hint for the cause and fail the job: a login without the needed scopes or an expired one, the Apps Script API turned off, or an unknown Script ID.
+The system SHALL, before pushing, log the version, the files clasp will push (`clasp status`) and the editor link `https://script.google.com/d/<GAS_SCRIPT_ID>/edit` with the Script ID's last 6 characters (only when the id is a repository variable, since a secret is masked), warn when a secret of the same name masks it, and write them to the job summary.
 
 #### Scenario: Where it went
 - **WHEN** the workflow runs with the repository variable `GAS_SCRIPT_ID` set
 - **THEN** the log and the job summary show the version, `Code.gs` and `appsscript.json`, and the editor link of that project
+
+#### Scenario: Masked id
+- **WHEN** `GAS_SCRIPT_ID` is saved both as a variable and as a secret
+- **THEN** the run warns to delete the secret, because GitHub masks the id as `***`
+
+### Requirement: Push failure hints
+The system SHALL, when the push fails, print a hint for the cause and fail the job: a login without the needed scopes or an expired one, the Apps Script API turned off, or an unknown Script ID.
 
 #### Scenario: Missing scopes
 - **WHEN** clasp answers "Request had insufficient authentication scopes"

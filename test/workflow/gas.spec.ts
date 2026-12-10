@@ -49,7 +49,12 @@ describe('gas workflow: push', () => {
     const names = steps.map((s) => s.name)
     expect(names.indexOf('Show the target project')).toBe(names.indexOf('Push with clasp') - 1)
     const show = stepNamed('Show the target project')
-    expect(show.env).toEqual({ GAS_SCRIPT_ID_VAR: '${{ vars.GAS_SCRIPT_ID }}' })
+    expect(show.env).toEqual({
+      GAS_SCRIPT_ID_VAR: '${{ vars.GAS_SCRIPT_ID }}',
+      GAS_SCRIPT_ID_ALSO_SECRET: "${{ secrets.GAS_SCRIPT_ID != '' }}"
+    })
+    expect(runOf(show)).toContain('delete the secret GAS_SCRIPT_ID and keep the variable')
+    expect(runOf(show)).toContain('${id: -6}')
     expect(runOf(show)).toContain(`npx --yes ${CLASP} status`)
     expect(runOf(show)).toContain('https://script.google.com/d/')
     expect(runOf(show)).toContain('$GITHUB_STEP_SUMMARY')
