@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Gold Ping (Hono on Cloudflare Workers, pnpm). It fetches Vietnam gold prices (Mi Hong, SJC, PNJ) and sends
+  Gold Ping (Hono on Cloudflare Workers, pnpm). It fetches Vietnam gold prices (Mi Hong, SJC, PNJ, DOJI) and sends
   them to Telegram on a daily cron, through POST /notify, and when a button of the bot's menu is pressed
   (Telegram webhook). A change is named `<type>-<capability>-<MM-YY>` (type: feat, fix, refactor, perf, docs,
   test, chore; date = month and year it was opened), for example `fix-gold-price-providers-12-26`. Its spec is

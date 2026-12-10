@@ -31,7 +31,7 @@ The archived specs in `openspec/specs/` describe the app as it is:
 |---|---|
 | `api-auth` | Bearer `API_KEY` and the Telegram webhook secret |
 | `health-route` | `GET /`, `GET /health` |
-| `gold-price-providers` | Mi Hong, SJC and PNJ sources, mapped to one `GoldPrices` shape |
+| `gold-price-providers` | Mi Hong, SJC, PNJ and DOJI sources, mapped to one `GoldPrices` shape |
 | `prices-route` | `GET /prices`, `GET /prices/{provider}` |
 | `price-broadcast` | The Telegram message, the menu and its buttons, broadcast rules |
 | `notify-route` | `POST /notify` |

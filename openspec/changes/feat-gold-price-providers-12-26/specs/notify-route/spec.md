@@ -1,0 +1,29 @@
+# Spec Delta
+
+## Purpose
+
+`doji` can be named in POST `/notify`.
+
+## MODIFIED Requirements
+
+### Requirement: Send now
+The system SHALL accept an authorized POST `/notify` with the JSON body `{ target?: "chat" | "group", providers?: ["mihong" | "sjc" | "pnj" | "doji", ...] }` (target defaults to `chat`, providers to all), broadcast to that destination, and answer status 200 with `data` `{ sent: true, target, results }`.
+
+#### Scenario: Default target
+- **WHEN** an authorized client sends POST `/notify` with `{}`
+- **THEN** every board and the menu go to the chat and the response status is 200 with `target` "chat"
+
+#### Scenario: Some providers to the group
+- **WHEN** an authorized client sends POST `/notify` with `{ "target": "group", "providers": ["sjc", "doji"] }`
+- **THEN** only the SJC and DOJI boards and the menu go to the group, and `results` has `sjc` and `doji`
+
+### Requirement: Notify errors
+The system SHALL answer status 422 `VALIDATION_ERROR` for an invalid body ("Must be chat or group.", "Must be mihong, sjc, pnj or doji.", "Name at least one provider.", "Malformed JSON."), status 503 `NOT_CONFIGURED` "Telegram <target> is not configured." when that destination has no bot token or id, and the broadcast's 502 errors otherwise.
+
+#### Scenario: Unknown target
+- **WHEN** an authorized client sends POST `/notify` with `{ "target": "everyone" }`
+- **THEN** the response status is 422 with code `VALIDATION_ERROR` and message "Must be chat or group."
+
+#### Scenario: Group not configured
+- **WHEN** `TELEGRAM_GROUP_ID` is `disabled` and an authorized client sends POST `/notify` with `{ "target": "group" }`
+- **THEN** the response status is 503 with code `NOT_CONFIGURED` and message "Telegram group is not configured."

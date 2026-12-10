@@ -17,11 +17,11 @@ export function formatGoldMessage(prices: GoldPrices): string {
   return `<blockquote><b>${title}</b>\n\n${lines.join('\n')}</blockquote>`
 }
 
-const BUTTON_LABEL: Record<Provider, string> = { mihong: '🏆 Mi Hong', sjc: '🏅 SJC', pnj: '🎖️ PNJ' }
-const CODE: Record<Provider, string> = { mihong: 'MIHONG', sjc: 'SJC', pnj: 'PNJ' }
+const BUTTON_LABEL: Record<Provider, string> = { mihong: '🏆 Mi Hong', sjc: '🏅 SJC', pnj: '🎖️ PNJ', doji: '💎 DOJI' }
+const CODE: Record<Provider, string> = { mihong: 'MIHONG', sjc: 'SJC', pnj: 'PNJ', doji: 'DOJI' }
 const GROUP_SUFFIX = '_GROUP'
 
-/** The `callback_data` of a provider button: `MIHONG`, `SJC`, `PNJ`, with `_GROUP` for the group. */
+/** The `callback_data` of a provider button: `MIHONG`, `SJC`, `PNJ`, `DOJI`, with `_GROUP` for the group. */
 export function callbackData(provider: Provider, target: Target): string {
   return CODE[provider] + (target === 'group' ? GROUP_SUFFIX : '')
 }

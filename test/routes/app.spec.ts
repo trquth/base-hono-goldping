@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type AppDeps } from '../../src/app.ts'
+import { PROVIDERS, type Provider } from '../../src/common/gold/types.ts'
 import { ErrorCode, err } from '../../src/common/http/error-code.ts'
 import {
   InMemoryGoldPriceRepository,
@@ -20,7 +21,8 @@ function setup(over: AppDeps = {}) {
     prices: [
       new InMemoryGoldPriceRepository('mihong', board('mihong')),
       new InMemoryGoldPriceRepository('sjc', err(502, ErrorCode.PROVIDER_ERROR, 'x')),
-      new InMemoryGoldPriceRepository('pnj', board('pnj'))
+      new InMemoryGoldPriceRepository('pnj', board('pnj')),
+      new InMemoryGoldPriceRepository('doji', board('doji'))
     ],
     notifiers: [chat, group],
     webhook,
@@ -55,6 +57,7 @@ describe('auth', () => {
   it.each([
     ['GET', '/prices'],
     ['GET', '/prices/sjc'],
+    ['GET', '/prices/doji'],
     ['POST', '/notify'],
     ['POST', '/telegram/set-webhook'],
     ['GET', '/telegram/webhook-info']
@@ -73,13 +76,13 @@ describe('GET /prices', () => {
     const res = await setup().call('/prices')
     expect(res.status).toBe(200)
     const { data } = await read(res)
-    expect(data.prices.map((p: { provider: string }) => p.provider)).toEqual(['mihong', 'pnj'])
+    expect(data.prices.map((p: { provider: string }) => p.provider)).toEqual(['mihong', 'pnj', 'doji'])
     expect(data.failed).toEqual(['sjc'])
   })
 
   it('answers 502 when no provider answered', async () => {
-    const fail = (p: 'mihong' | 'sjc' | 'pnj') => new InMemoryGoldPriceRepository(p, err(502, ErrorCode.PROVIDER_ERROR, 'x'))
-    const res = await setup({ prices: [fail('mihong'), fail('sjc'), fail('pnj')] }).call('/prices')
+    const fail = (p: Provider) => new InMemoryGoldPriceRepository(p, err(502, ErrorCode.PROVIDER_ERROR, 'x'))
+    const res = await setup({ prices: PROVIDERS.map(fail) }).call('/prices')
     expect(res.status).toBe(502)
     expect((await read(res)).error.code).toBe('PROVIDER_ERROR')
   })
@@ -90,7 +93,10 @@ describe('GET /prices', () => {
     const failed = await call('/prices/sjc')
     expect(failed.status).toBe(502)
     expect((await read(failed)).error).toMatchObject({ code: 'PROVIDER_ERROR' })
-    expect((await call('/prices/gold')).status).toBe(422)
+    expect((await read(await call('/prices/doji'))).data.provider).toBe('doji')
+    const unknown = await call('/prices/gold')
+    expect(unknown.status).toBe(422)
+    expect((await read(unknown)).error.message).toBe('Must be mihong, sjc, pnj or doji.')
   })
 })
 
@@ -99,8 +105,8 @@ describe('POST /notify', () => {
     const { post, chat, group } = setup()
     const res = await post('/notify', {})
     expect(res.status).toBe(200)
-    expect((await read(res)).data).toEqual({ sent: true, target: 'chat', results: { mihong: 'sent', sjc: 'failed', pnj: 'sent' } })
-    expect(chat.sent).toHaveLength(3)
+    expect((await read(res)).data).toEqual({ sent: true, target: 'chat', results: { mihong: 'sent', sjc: 'failed', pnj: 'sent', doji: 'sent' } })
+    expect(chat.sent).toHaveLength(4)
     expect(group.sent).toEqual([])
   })
 
@@ -114,7 +120,7 @@ describe('POST /notify', () => {
   it('ignores a caller-supplied chat id', async () => {
     const { post, chat } = setup()
     expect((await post('/notify', { chat_id: '999' })).status).toBe(200)
-    expect(chat.sent).toHaveLength(3)
+    expect(chat.sent).toHaveLength(4)
   })
 
   it('answers 503 NOT_CONFIGURED when the target has no destination', async () => {

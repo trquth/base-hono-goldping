@@ -4,7 +4,7 @@
 
 # Base Hono Goldping
 
-**Vietnam gold prices (Mi Hong, SJC, PNJ) in Telegram.**
+**Vietnam gold prices (Mi Hong, SJC, PNJ, DOJI) in Telegram.**
 
 A Hono API on Cloudflare Workers, converted from the Google Apps Script project `gold-prices`. It posts the day's gold prices to a Telegram chat and group every morning, on demand through an API, and when someone taps a button of the bot's menu.
 
@@ -22,7 +22,7 @@ A Hono API on Cloudflare Workers, converted from the Google Apps Script project 
 | | What | How |
 |---|---|---|
 | ⏰ | **Daily broadcast** | Cron `0 1 * * *` (UTC = 08:00 Vietnam) sends every board and the menu to the chat and the group |
-| 🔘 | **Menu buttons** | `🏆 Mi Hong`, `🏅 SJC`, `🎖️ PNJ` under the menu message; a press posts that board (Telegram webhook) |
+| 🔘 | **Menu buttons** | `🏆 Mi Hong`, `🏅 SJC`, `🎖️ PNJ`, `💎 DOJI` under the menu message; a press posts that board (Telegram webhook) |
 | 📣 | `POST /notify` | Send boards + menu now, to `chat` or `group`, for all or some providers |
 | 📊 | `GET /prices`, `GET /prices/{provider}` | The current boards as JSON |
 | 🔗 | `POST /telegram/set-webhook`, `GET /telegram/webhook-info` | Register the bot's webhook |
@@ -30,7 +30,7 @@ A Hono API on Cloudflare Workers, converted from the Google Apps Script project 
 | 🔔 | `GET /favicon.svg`, `GET /favicon.ico` | Public app icon (`assets/icon.svg`), served as `image/svg+xml` |
 | 📖 | `/docs`, `/docs-json` | Swagger UI / OpenAPI 3.1, off unless `SWAGGER_ENABLED=true` |
 
-Providers: **Mi Hong** (SJC and ring gold), **SJC** (read from 24h.com.vn; sjc.com.vn blocks automated requests), **PNJ** (SJC and PNJ, TPHCM). A provider that fails never blocks the others.
+Providers: **Mi Hong** (SJC and ring gold), **SJC** (read from 24h.com.vn; sjc.com.vn blocks automated requests), **PNJ** (SJC and PNJ, TPHCM), **DOJI** (SJC bar in TP HCM, the "DOJI SG" row of the same 24h.com.vn page). A provider that fails never blocks the others.
 
 The message (Telegram HTML quote block):
 
@@ -76,7 +76,7 @@ curl -X POST "$WORKER_URL/notify" \
 | Field of `POST /notify` | Rule |
 |---|---|
 | `target` | `chat` (default) or `group`; the ids are fixed by the server |
-| `providers` | optional list of `mihong`, `sjc`, `pnj`; omitted means all |
+| `providers` | optional list of `mihong`, `sjc`, `pnj`, `doji`; omitted means all |
 
 Success: `{ "success": true, "data": { "sent": true, "target": "group", "results": { "sjc": "sent", "pnj": "failed" } }, ... }`.
 
@@ -131,9 +131,9 @@ src/
   index.ts, app.ts, scheduled.ts   Worker entry (fetch + cron), app wiring
   routes/        health, favicon, prices, notify, telegram
   services/      message formatting, broadcast, webhook updates, cron job
-  repositories/  GoldPriceRepository (MiHong/SJC/PNJ), NotificationRepository (Telegram), webhook
+  repositories/  GoldPriceRepository (MiHong/SJC/PNJ/DOJI), NotificationRepository (Telegram), webhook
   schemas/       Zod schemas
-  lib/           mihong, sjc, pnj, telegram clients
+  lib/           mihong, gia-vang-24h (SJC, DOJI), pnj, telegram clients
   common/        gold types + factories, http envelope/errors/client, auth, test fakes
 assets/icon.svg  the app icon
 .github/         deploy.yml, worker-secrets.env (secret names only)

@@ -34,7 +34,8 @@ describe('callback data', () => {
   it.each([
     ['mihong', 'chat', 'MIHONG'],
     ['sjc', 'group', 'SJC_GROUP'],
-    ['pnj', 'chat', 'PNJ']
+    ['pnj', 'chat', 'PNJ'],
+    ['doji', 'group', 'DOJI_GROUP']
   ] as const)('round-trips %s for %s', (provider, target, data) => {
     expect(callbackData(provider, target)).toBe(data)
     expect(parseCallbackData(data)).toEqual({ provider, target })
@@ -49,7 +50,7 @@ describe('broadcast', () => {
     const results = await broadcast([new InMemoryGoldPriceRepository('mihong', board('mihong')), new InMemoryGoldPriceRepository('sjc', board('sjc'))], chat)
     expect(results).toEqual({ mihong: 'sent', sjc: 'sent' })
     expect(chat.sent).toHaveLength(3)
-    expect(chat.sentWith[2]!.buttons!.map((b) => b.data)).toEqual(['MIHONG', 'SJC', 'PNJ'])
+    expect(chat.sentWith[2]!.buttons!.map((b) => b.data)).toEqual(['MIHONG', 'SJC', 'PNJ', 'DOJI'])
   })
 
   it('a failing provider does not block the others and is marked failed', async () => {

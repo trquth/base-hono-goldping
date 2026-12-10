@@ -2,6 +2,7 @@ import type { GoldPriceRepository } from '../../repositories/gold-price.reposito
 import { MiHongGoldPriceRepository } from '../../repositories/mihong-gold-price.repository.ts'
 import type { NotificationRepository } from '../../repositories/notification.repository.ts'
 import { PnjGoldPriceRepository } from '../../repositories/pnj-gold-price.repository.ts'
+import { DojiGoldPriceRepository } from '../../repositories/doji-gold-price.repository.ts'
 import { SjcGoldPriceRepository } from '../../repositories/sjc-gold-price.repository.ts'
 import { TelegramNotificationRepository } from '../../repositories/telegram-notification.repository.ts'
 import { TelegramApiWebhookRepository, type TelegramWebhookRepository } from '../../repositories/telegram-webhook.repository.ts'
@@ -20,7 +21,8 @@ export function createGoldPrices(): GoldPriceRepository[] {
   return [
     new MiHongGoldPriceRepository(),
     new SjcGoldPriceRepository(),
-    new PnjGoldPriceRepository()
+    new PnjGoldPriceRepository(),
+    new DojiGoldPriceRepository()
   ]
 }
 
