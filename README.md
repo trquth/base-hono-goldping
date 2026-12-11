@@ -36,13 +36,13 @@ Providers: **Mi Hong** (SJC and ring gold), **SJC** (read from 24h.com.vn; sjc.c
 One message per notification: one Telegram HTML quote block per board, a blank line between boards (prices in millions of VND per tael), then the buttons. After a price, `(+0,5)` / `(−0,2)` is how much it moved since it last changed (saved in KV, see below):
 
 ```txt
-1. GIÁ VÀNG MI HONG · 10/12/2026 12:12
+🎉 1. GIÁ VÀNG MI HONG · 10/12/2026 12:12
 🥇 SJC
 Mua 134,8 tr (+0,5) · Bán 136,3 tr (−0,2)
 💍 Vàng nhẫn
 Mua 134,8 tr · Bán 136,3 tr
 
-2. GIÁ VÀNG SJC · 10/12/2026
+🎉 2. GIÁ VÀNG SJC · 10/12/2026
 🥇 SJC
 Mua 132,5 tr · Bán 136,5 tr
 ...

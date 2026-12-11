@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('formatGoldMessage', () => {
   it('writes a quote block with the numbered title, the time and prices in millions, "—" for a missing one', () => {
     expect(formatGoldMessage(board('mihong'))).toBe(
-      '<blockquote><b>1. GIÁ VÀNG MI HONG</b> · 09/12/2026\n' +
+      '<blockquote>🎉 <b>1. GIÁ VÀNG MI HONG</b> · 09/12/2026\n' +
         '🥇 <b>SJC</b>\n<i>Mua</i> <b>150 tr</b> · <i>Bán</i> <b>152 tr</b>\n' +
         '💍 <b>Vàng nhẫn</b>\n<i>Mua</i> <b>—</b> · <i>Bán</i> <b>—</b></blockquote>'
     )
@@ -135,8 +135,9 @@ describe('broadcast', () => {
     expect(chat.sent).toHaveLength(1)
     expect(chat.sent[0]).toContain('GIÁ VÀNG MI HONG')
     expect(chat.sent[0]).toContain('GIÁ VÀNG SJC')
-    expect(chat.sent[0]).toMatch(/^<blockquote><b>1\. /)
-    expect(chat.sent[0]).toContain('</blockquote>\n\n<blockquote><b>2. ')
+    expect(chat.sent[0]).toMatch(/^<blockquote>🎉 <b>1\. /)
+    expect(chat.sent[0]).toContain('</blockquote>\n\n<blockquote>🎉 <b>2. ')
+    for (const block of chat.sent[0]!.split('\n\n')) expect(block).toMatch(/^<blockquote>🎉 <b>\d\. GIÁ VÀNG /)
     expect(chat.sent[0]).toContain('<b>1. GIÁ VÀNG MI HONG</b>')
     expect(chat.sent[0]).toContain('<b>2. GIÁ VÀNG SJC</b>')
     expect(chat.sent[0]!.indexOf('MI HONG')).toBeLessThan(chat.sent[0]!.indexOf('GIÁ VÀNG SJC'))

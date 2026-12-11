@@ -103,7 +103,7 @@ Responses (all but the favicon) use one envelope: `{ success, data, message, tim
 - **DOJI is new.** The Apps Script had no DOJI board; it reads DOJI's TP HCM price from the 24h.com.vn page the SJC board already uses.
 - **PNJ uses one source.** The old HTML scraper (`fetchPNJGoldPrice`) is gone; the JSON API (`PNJ v2`) the chat menu already used serves every path. (The old group button passed scraped HTML to the v2 template, which could not work.)
 - **Webhook is authenticated** with Telegram's secret token; the Apps Script endpoint was open to anyone.
-- **Telegram HTML instead of MarkdownV2**, so no manual escaping of `.`, `(` and `-`; values are escaped with `escapeHtml`. The text is restyled: Vietnamese with diacritics, each board titled "1. GIÁ VÀNG <NAME> · <time>" (numbered 1, 2, 3..., no icon) with its quotes directly below and a blank line between boards, and "Mua 134,8 tr · Bán 136,3 tr" with prices in millions (`formatPrice`).
+- **Telegram HTML instead of MarkdownV2**, so no manual escaping of `.`, `(` and `-`; values are escaped with `escapeHtml`. The text is restyled: Vietnamese with diacritics, each board titled "🎉 1. GIÁ VÀNG <NAME> · <time>" (numbered 1, 2, 3..., 🎉 before each title) with its quotes directly below and a blank line between boards, and "Mua 134,8 tr · Bán 136,3 tr" with prices in millions (`formatPrice`).
 - **Messages go through buzz** instead of `sendMessage` (above).
 - Button presses now also call `answerCallbackQuery`, which stops the spinner.
 - Failures are logged by error code only and never block the other providers; an empty or failed provider sends nothing, as before.

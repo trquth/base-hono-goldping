@@ -29,16 +29,19 @@ export function formatChange(delta: number | null | undefined): string {
   return ` (${delta > 0 ? '+' : '−'}${millions(hundredths)})`
 }
 
+/** Shown before every board title. */
+export const TITLE_EMOJI = '🎉'
+
 /** Each provider's emoji, shown on its menu button. */
 export const PROVIDER_EMOJI: Record<Provider, string> = { mihong: '🏆', sjc: '🏅', doji: '💎', pnj: '🎖️' }
 
 /**
- * The Telegram HTML for one board, as a quote block: its number in the message (1, 2, 3), the provider's name and
+ * The Telegram HTML for one board, as a quote block: 🎉, its number in the message (1, 2, 3), the provider's name and
  * the update time on the same line, then per quote its name and "Mua … · Bán …" in millions, each followed by its change when
  * it has one ("(+0,5)").
  */
 export function formatGoldMessage(prices: GoldPrices, position = 1): string {
-  const title = `<b>${position}. GIÁ VÀNG ${escapeHtml(PROVIDER_LABEL[prices.provider].toUpperCase())}</b>`
+  const title = `${TITLE_EMOJI} <b>${position}. GIÁ VÀNG ${escapeHtml(PROVIDER_LABEL[prices.provider].toUpperCase())}</b>`
   const time = prices.updatedAt ? ` · ${escapeHtml(prices.updatedAt)}` : ''
   const lines = prices.quotes.map(
     (q) =>
