@@ -6,6 +6,9 @@ export default defineConfig({
     // The Worker's name: deployed at https://goldping.<account-subdomain>.workers.dev
     name: 'goldping',
     compatibilityDate: '2026-10-06',
+    // goldping and buzz share the tranquthien.workers.dev zone: without this flag Cloudflare refuses a Worker's fetch
+    // to another Worker on the same zone (error 1042), so every message sent through buzz would fail.
+    compatibilityFlags: ['global_fetch_strictly_public'],
     entrypoint,
     // Cron triggers run in UTC. 01:00 UTC is 08:00 in Asia/Ho_Chi_Minh: the daily price broadcast.
     triggers: [triggers.scheduled({ schedule: '0 1 * * *' })],

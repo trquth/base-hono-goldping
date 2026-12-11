@@ -72,6 +72,8 @@ pnpm start:dev
 
 `BUZZ_URL` (the buzz notifier, default `https://buzz.tranquthien.workers.dev`) is a plain text binding in `cloudflare.config.ts`, not a secret; `.env` can set it for local runs (`cf dev`).
 
+A 502 `TELEGRAM_ERROR` from `/notify` says what buzz answered in `error.upstreamStatus` / `error.upstreamCode`: 401 `UNAUTHORIZED` means `NOTIFY_API_KEY` differs from buzz's key, 422 a rejected message, 502 `TELEGRAM_ERROR` that Telegram refused the bot token or chat id, and a status without a code (such as 403) a Cloudflare error page instead of buzz.
+
 Secrets are declared in `cloudflare.config.ts`; local values live in `.env` (gitignored). In production they are GitHub repository secrets of the same names, uploaded by every deploy; every binding is required, so set an unused one to `disabled`.
 
 ## 🔗 API

@@ -14,7 +14,7 @@ Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env`
 | `TELEGRAM_CHAT_ID` | the private chat that gets the prices (a number) |
 | `TELEGRAM_GROUP_ID` | the group/channel: `@name` for a public one, `-100…` for a private one; `disabled` turns the group off |
 | `NOTIFY_API_KEY` | base-hono-buzz's `NOTIFY_API_KEY`: every message is sent through buzz's `POST /notify/telegram/messages`, so without it nothing is sent (503 `NOT_CONFIGURED`). The same repository secret serves the deploy report. Buzz must be deployed with that route |
-| `BUZZ_URL` | `bindings.text('https://buzz.tranquthien.workers.dev')`: the buzz notifier. Not a secret; change it in `cloudflare.config.ts` (`.env` sets only the local value) |
+| `BUZZ_URL` | `bindings.text('https://buzz.tranquthien.workers.dev')`: the buzz notifier. Not a secret; change it in `cloudflare.config.ts` (`.env` sets only the local value). Calling another Worker on the same `workers.dev` zone needs the compatibility flag `global_fetch_strictly_public`, which `cloudflare.config.ts` sets |
 | `SWAGGER_ENABLED` | `true` turns on `/docs` and `/docs-json`; keep `false` in production unless needed |
 | `SWAGGER_USER`, `SWAGGER_PASSWORD` | Basic auth for the docs off localhost; set any value even while the docs are off |
 | `PRICES` | `bindings.kv()`: the latest prices per provider (`latest:<provider>`), for the price changes. Not a secret and not in `.env`: `cf dev` uses a local namespace, and the first `cf deploy` provisions the namespace for the Worker (the "Edit Cloudflare Workers" token template includes Workers KV edit). Holds only public prices; a key is written only when one of its prices moved |

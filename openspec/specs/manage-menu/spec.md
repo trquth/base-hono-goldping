@@ -22,7 +22,7 @@ The system SHALL show, with no argument, a numbered menu of the actions `dev`, `
 - **THEN** it prints "Usage: pnpm manage [action]" and every action with its label
 
 ### Requirement: Environment status without values
-The system SHALL, for the `env` action, report each Worker secret (`API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_GROUP_ID`, `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD`) as set or missing, from the shell or `.env`, and never print a value.
+The system SHALL, for the `env` action, report each Worker secret (`API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_GROUP_ID`, `NOTIFY_API_KEY`, `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD`) as set or missing, from the shell or `.env`, and never print a value.
 
 #### Scenario: Status
 - **WHEN** the user runs `pnpm manage env` with `API_KEY` set in `.env`

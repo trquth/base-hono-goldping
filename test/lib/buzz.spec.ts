@@ -67,26 +67,36 @@ describe('sendTelegramMessage', () => {
   it('passes on retryAfterSeconds when Telegram rate-limits', async () => {
     mockFetch({ '/notify/telegram/messages': () => json(failure('TELEGRAM_ERROR', { retryAfterSeconds: 7 }), 502) })
     const error = await failureOf(sendTelegramMessage(buzz, message))
-    expect(error.extra).toEqual({ retryAfterSeconds: 7 })
+    expect(error.extra).toEqual({ upstreamStatus: 502, upstreamCode: 'TELEGRAM_ERROR', retryAfterSeconds: 7 })
   })
 
   it.each([
-    ['a wrong key (401)', () => json(failure('UNAUTHORIZED'), 401)],
-    ['a rejected body (422)', () => json(failure('VALIDATION_ERROR'), 422)],
-    ['Telegram rejecting it (502)', () => json(failure('TELEGRAM_ERROR'), 502)],
-    ['a 200 without success', () => json({ success: false })],
-    ['a non-JSON answer', () => new Response('<html>bad gateway</html>', { status: 502 })]
-  ])('maps %s to TELEGRAM_ERROR without any secret', async (_name, respond) => {
+    ['a wrong key (401)', () => json(failure('UNAUTHORIZED'), 401), { upstreamStatus: 401, upstreamCode: 'UNAUTHORIZED' }],
+    ['a rejected body (422)', () => json(failure('VALIDATION_ERROR'), 422), { upstreamStatus: 422, upstreamCode: 'VALIDATION_ERROR' }],
+    ['Telegram rejecting it (502)', () => json(failure('TELEGRAM_ERROR'), 502), { upstreamStatus: 502, upstreamCode: 'TELEGRAM_ERROR' }],
+    ['a 200 without success', () => json({ success: false }), { upstreamStatus: 200 }],
+    // What a Worker gets instead of buzz's JSON when Cloudflare refuses the fetch (error 1042).
+    ['a Cloudflare error page (403)', () => new Response('<html>error code: 1042</html>', { status: 403 }), { upstreamStatus: 403 }]
+  ])('maps %s to TELEGRAM_ERROR with what buzz answered and no secret', async (_name, respond, extra) => {
     mockFetch({ '/notify/telegram/messages': respond })
     const error = await failureOf(sendTelegramMessage(buzz, message))
-    expect(error.extra).toEqual({})
+    expect(error.extra).toEqual(extra)
+  })
+
+  it('passes on only a code-like error.code, never free text', async () => {
+    mockFetch({
+      '/notify/telegram/messages': () => json(failure('bad token 123456:SECRET-TOKEN for chat -1009876'), 502)
+    })
+    const error = await failureOf(sendTelegramMessage(buzz, message))
+    expect(error.extra).toEqual({ upstreamStatus: 502 })
   })
 
   it('maps buzz being unreachable to TELEGRAM_ERROR without any secret', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('connect failed: Bearer BUZZ-SECRET-KEY 123456:SECRET-TOKEN -1009876')
     })
-    await failureOf(sendTelegramMessage(buzz, message))
+    const error = await failureOf(sendTelegramMessage(buzz, message))
+    expect(error.extra).toEqual({})
   })
 })
 

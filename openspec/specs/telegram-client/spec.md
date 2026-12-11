@@ -6,17 +6,6 @@ The Telegram Bot API calls the Worker makes (`src/lib/telegram.ts`), one functio
 
 ## Requirements
 
-### Requirement: Send a message
-The system SHALL send a message with `sendMessage(credentials, chatId, html, buttons?)` as a POST to the Bot API method `sendMessage` with `parse_mode` "HTML" and `disable_web_page_preview` true, adding one row of inline buttons (`text`, `callback_data`) when buttons are given and no keyboard otherwise.
-
-#### Scenario: Message without buttons
-- **WHEN** a service calls `sendMessage` with a chat id and HTML only
-- **THEN** Telegram receives `chat_id`, `text`, `parse_mode: "HTML"` and `disable_web_page_preview: true` and no `reply_markup`
-
-#### Scenario: Message with buttons
-- **WHEN** a service calls `sendMessage` with the buttons MIHONG, SJC and PNJ
-- **THEN** `reply_markup.inline_keyboard` holds one row of three buttons whose `callback_data` are those codes
-
 ### Requirement: Webhook methods
 The system SHALL stop a pressed button's spinner with `answerCallbackQuery`, register the webhook with `setWebhook(url, secretToken)` sending `secret_token` and `allowed_updates: ["callback_query"]`, and read `getWebhookInfo` as `{ url, pendingUpdateCount, lastErrorMessage }` (`""`, 0 and null when Telegram omits them).
 
@@ -36,7 +25,7 @@ The system SHALL stop a pressed button's spinner with `answerCallbackQuery`, reg
 The system SHALL turn every failed Bot API call (network error, timeout, non-JSON answer or `ok` not true) into status 502, code `TELEGRAM_ERROR` and the message "Could not reach Telegram.", adding `retryAfterSeconds` when Telegram answers 429 with `retry_after`, and SHALL never put the bot token in an error, log or response.
 
 #### Scenario: Rate limited
-- **WHEN** Telegram answers `{ ok: false, error_code: 429, parameters: { retry_after: 7 } }`
+- **WHEN** Telegram answers `answerCallbackQuery` with `{ ok: false, error_code: 429, parameters: { retry_after: 7 } }`
 - **THEN** the call throws a 502 `TELEGRAM_ERROR` with `retryAfterSeconds` 7
 - **AND** the error does not contain the bot token
 

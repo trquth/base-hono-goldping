@@ -36,7 +36,7 @@ export const okResponse = <T extends z.ZodType>(data: T, description = 'Success'
 export const unauthorizedResponse = errorResponse('Missing or invalid API key (`UNAUTHORIZED`).')
 export const validationResponse = errorResponse('Invalid request body (`VALIDATION_ERROR`, with `error.details`).')
 export const deliveryResponse = errorResponse(
-  'The message could not be delivered (`TELEGRAM_ERROR`, with a `Retry-After` header when Telegram rate limits) or no price provider answered (`PROVIDER_ERROR`).'
+  'The message could not be delivered (`TELEGRAM_ERROR`, with a `Retry-After` header when Telegram rate limits, and `upstreamStatus` / `upstreamCode` when buzz answered) or no price provider answered (`PROVIDER_ERROR`).'
 )
 
 export const notConfiguredResponse = errorResponse('A required secret is not set on the server (`NOT_CONFIGURED`).')
