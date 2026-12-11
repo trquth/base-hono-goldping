@@ -43,6 +43,7 @@ The archived specs in `openspec/specs/` describe the app as it is:
 | `response-envelope` | The success and failure JSON shapes, error codes, 404, malformed JSON and unexpected errors |
 | `http-client` | `httpRequest`: timeout, JSON, form and text bodies, failures that keep no URL |
 | `telegram-client` | The Bot API calls in `lib/telegram.ts`, `TELEGRAM_ERROR`, `escapeHtml` |
+| `buzz-client` | Sending messages through buzz's `POST /notify/telegram/messages` (`lib/buzz.ts`) |
 | `release-script` | `pnpm release` (`scripts/release.sh`) |
 | `manage-menu` | `pnpm manage` (`scripts/manage.sh`) |
 | `api-key-generator` | `pnpm generate:key` |

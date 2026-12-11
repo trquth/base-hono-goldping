@@ -14,7 +14,7 @@ A Hono app on Cloudflare Workers. It is the port of the Google Apps Script proje
 ```
 routes → services → repositories (abstract)
    ↘ common/        ├─ GoldPriceRepository   → MiHong / Sjc / Pnj / Doji implementations → lib/mihong.ts, gia-vang-24h.ts, pnj.ts
-                    ├─ NotificationRepository → TelegramNotificationRepository ('chat' or 'group') → lib/telegram.ts
+                    ├─ NotificationRepository → TelegramNotificationRepository ('chat' or 'group') → lib/buzz.ts (send), lib/telegram.ts (answer a button)
                     ├─ TelegramWebhookRepository → TelegramApiWebhookRepository (set / info)
                     ├─ PriceHistoryRepository → KvPriceHistoryRepository (KV namespace PRICES, key latest:<provider>)
                     └─ In-memory fakes (common/testing/fakes.ts, tests)
@@ -34,7 +34,7 @@ src/
   services/         gold-message (HTML + callback codes), gold-price (broadcast), telegram-update, scheduled
   repositories/     abstract classes + implementations (see above)
   schemas/          Zod schemas: gold.schema.ts, telegram.schema.ts
-  lib/              external API clients: mihong, gia-vang-24h (SJC and DOJI rows of 24h.com.vn), pnj, telegram, provider (shared error + number parsing)
+  lib/              external API clients: mihong, gia-vang-24h (SJC and DOJI rows of 24h.com.vn), pnj, telegram (Bot API: answer a button, webhook), buzz (sends messages), provider (shared error + number parsing)
   common/           gold (types, date, factories), http, auth, testing
   types/            raw.d.ts (Vite `?raw` imports)
 assets/             icon.svg (the app icon, served by favicon.route.ts, shown in README)
@@ -70,6 +70,10 @@ A provider that does not answer with usable data throws `502 PROVIDER_ERROR` (`{
 
 `chat` (`TELEGRAM_CHAT_ID`) and `group` (`TELEGRAM_GROUP_ID`) are fixed by the server; a caller or a button press never chooses a chat. The group is off when its secret is blank or `disabled`.
 
+## Delivery through buzz
+
+Every message is sent through the buzz notifier (base-hono-buzz, `BUZZ_URL`): `lib/buzz.ts` posts `{ botToken, chatId, text, parseMode: "HTML", buttons: [[{ text, callbackData }]] }` to `POST /notify/telegram/messages` with `Authorization: Bearer <NOTIFY_API_KEY>`. Buzz sends it with goldping's own bot, so button presses still come to `/telegram/webhook`. `answerCallbackQuery`, `setWebhook` and `getWebhookInfo` stay direct Bot API calls (`lib/telegram.ts`): buzz has none of them. Without `NOTIFY_API_KEY` no destination is configured (503 `NOT_CONFIGURED`). Any buzz failure (unreachable, 401, 422, Telegram rejecting the message) is 502 `TELEGRAM_ERROR` "Could not reach Telegram.", with buzz's `retryAfterSeconds` passed on; the bot token, the key and the chat id never appear in an error.
+
 ## Menu buttons
 
 Every notification is ONE message: `broadcast` fetches the providers in parallel and sends the boards that answered (one quote block each, in provider order) with one button per provider attached; there is no separate menu message. `callback_data` is `MIHONG`, `SJC`, `DOJI`, `PNJ` for the chat and `MIHONG_GROUP`, `SJC_GROUP`, `DOJI_GROUP`, `PNJ_GROUP` for the group (`MIHONG`, `SJC` and `PNJ` unchanged from the Apps Script, so old menu messages keep working). Pressing one: the webhook answers the callback, sends one message with that board and the buttons to that destination.
@@ -98,5 +102,6 @@ Responses (all but the favicon) use one envelope: `{ success, data, message, tim
 - **PNJ uses one source.** The old HTML scraper (`fetchPNJGoldPrice`) is gone; the JSON API (`PNJ v2`) the chat menu already used serves every path. (The old group button passed scraped HTML to the v2 template, which could not work.)
 - **Webhook is authenticated** with Telegram's secret token; the Apps Script endpoint was open to anyone.
 - **Telegram HTML instead of MarkdownV2**, so no manual escaping of `.`, `(` and `-`; values are escaped with `escapeHtml`. The text is restyled: Vietnamese with diacritics, each board titled "1. GIÁ VÀNG <NAME> · <time>" (numbered 1, 2, 3..., no icon) with its quotes directly below and a blank line between boards, and "Mua 134,8 tr · Bán 136,3 tr" with prices in millions (`formatPrice`).
+- **Messages go through buzz** instead of `sendMessage` (above).
 - Button presses now also call `answerCallbackQuery`, which stops the spinner.
 - Failures are logged by error code only and never block the other providers; an empty or failed provider sends nothing, as before.

@@ -67,7 +67,10 @@ pnpm start:dev
 | `TELEGRAM_WEBHOOK_SECRET` | yes | Secret Telegram echoes on every webhook call (`A-Z a-z 0-9 _ -`) |
 | `TELEGRAM_CHAT_ID` | yes | The private chat that gets prices |
 | `TELEGRAM_GROUP_ID` | no | `@name` or `-100…` of the group; `disabled` turns it off |
+| `NOTIFY_API_KEY` | yes | base-hono-buzz's `NOTIFY_API_KEY`: every Telegram message is sent through buzz (`POST /notify/telegram/messages`); also the deploy report's key |
 | `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD` | no | Docs switch and their Basic auth off localhost |
+
+`BUZZ_URL` (the buzz notifier, default `https://buzz.tranquthien.workers.dev`) is a plain text binding in `cloudflare.config.ts`, not a secret; `.env` can set it for local runs (`cf dev`).
 
 Secrets are declared in `cloudflare.config.ts`; local values live in `.env` (gitignored). In production they are GitHub repository secrets of the same names, uploaded by every deploy; every binding is required, so set an unused one to `disabled`.
 
@@ -114,8 +117,7 @@ pnpm webhook             # once, after the first deploy: activate the Telegram w
 |---|---|---|
 | Repository secret | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with **Edit Cloudflare Workers**, scoped to your account |
 | Repository secret | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account id |
-| Repository secrets | `API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_GROUP_ID`, `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD` | The Worker's secrets; every deploy uploads them under the same names, so the first deploy creates the Worker with them. Unused: `disabled` |
-| Repository secret (optional) | `NOTIFY_API_KEY` | base-hono-buzz's `NOTIFY_API_KEY`, for the deploy report; without it the report is skipped |
+| Repository secrets | `API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_GROUP_ID`, `NOTIFY_API_KEY`, `SWAGGER_ENABLED`, `SWAGGER_USER`, `SWAGGER_PASSWORD` | The Worker's secrets; every deploy uploads them under the same names, so the first deploy creates the Worker with them. Unused: `disabled` |
 
 A value changed by hand on the Worker is replaced at the next deploy, so change the GitHub secret instead. Full steps, the cron and the webhook in `docs/deployment.md`.
 
@@ -147,7 +149,7 @@ src/
   services/      message formatting, broadcast, webhook updates, cron job
   repositories/  GoldPriceRepository (MiHong/SJC/DOJI/PNJ), NotificationRepository (Telegram), webhook
   schemas/       Zod schemas
-  lib/           mihong, gia-vang-24h (SJC, DOJI), pnj, telegram clients
+  lib/           mihong, gia-vang-24h (SJC, DOJI), pnj, telegram, buzz clients
   common/        gold types + factories, http envelope/errors/client, auth, test fakes
 assets/icon.svg  the app icon
 gas/             Google Apps Script that calls POST /notify on a schedule (see gas/README.md)

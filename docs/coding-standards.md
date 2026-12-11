@@ -37,7 +37,7 @@ Same rules as `base-hono-buzz`, with these project specifics.
 ## Outbound HTTP
 
 - Only through `httpRequest` (`src/common/http/http-client.ts`; `json` or `form` body, timeout, errors without the URL). A client in `src/lib/` maps failures to an `AppError` and never lets a raw fetch error escape.
-- Telegram: one function per Bot API method in `lib/telegram.ts`; the bot token is in the URL, so it never appears in an error, log or response.
+- Telegram: messages are sent through buzz (`lib/buzz.ts`, `sendTelegramMessage`); the Bot API calls left (answer a button, the webhook) are one function per method in `lib/telegram.ts`. The bot token is in the Bot API URL and in buzz's request body, so it never appears in an error, log or response.
 - Messages are Telegram HTML built by a service with every interpolated value escaped (`escapeHtml`).
 
 ## Tooling

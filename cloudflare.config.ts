@@ -18,6 +18,9 @@ export default defineConfig({
       // Private chat that gets the prices. The group is optional: leave it "disabled" to turn it off.
       TELEGRAM_CHAT_ID: bindings.secret(),
       TELEGRAM_GROUP_ID: bindings.secret(),
+      // Messages are sent through the buzz notifier (POST /notify/telegram/messages) with its NOTIFY_API_KEY.
+      NOTIFY_API_KEY: bindings.secret(),
+      BUZZ_URL: bindings.text('https://buzz.tranquthien.workers.dev'),
       // API docs (/docs, /docs-json): off unless SWAGGER_ENABLED is "true"; then behind Basic auth.
       SWAGGER_ENABLED: bindings.secret(),
       SWAGGER_USER: bindings.secret(),

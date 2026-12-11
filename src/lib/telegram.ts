@@ -3,9 +3,6 @@ import { httpRequest } from '../common/http/http-client.ts'
 
 export type TelegramCredentials = { botToken: string }
 
-/** One inline button; `data` comes back as `callback_query.data` (Telegram allows 1 to 64 bytes). */
-export type TelegramButton = { text: string; data: string }
-
 export type WebhookInfo = {
   url: string
   pendingUpdateCount: number
@@ -54,27 +51,6 @@ async function call(
 
   const retryAfter = body?.error_code === 429 ? body.parameters?.retry_after : undefined
   throw telegramError(typeof retryAfter === 'number' ? { retryAfterSeconds: retryAfter } : undefined)
-}
-
-/**
- * Sends `html` (Telegram HTML, every value already escaped by the caller) with link previews off, and one row of inline
- * buttons when given.
- */
-export async function sendMessage(
-  credentials: TelegramCredentials,
-  chatId: string,
-  html: string,
-  buttons?: TelegramButton[]
-): Promise<void> {
-  await call(credentials, 'sendMessage', {
-    chat_id: chatId,
-    text: html,
-    parse_mode: 'HTML',
-    disable_web_page_preview: true,
-    ...(buttons && buttons.length > 0
-      ? { reply_markup: { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.data }))] } }
-      : {})
-  })
 }
 
 /** Stops the spinner on a pressed inline button. */

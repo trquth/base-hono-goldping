@@ -4,7 +4,7 @@ The Worker is named `goldping` (`cloudflare.config.ts`), so it is served at `htt
 
 ## Bindings
 
-Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env` as `NAME=value` (copy `.env.example`). All but `PRICES` are `bindings.secret()` and, being required bindings, must be set in production (use `disabled` for an optional one you do not use). Production values are GitHub repository secrets of the same names, uploaded by every deploy (below).
+Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env` as `NAME=value` (copy `.env.example`). All but `PRICES` and `BUZZ_URL` are `bindings.secret()` and, being required bindings, must be set in production (use `disabled` for an optional one you do not use). Production values are GitHub repository secrets of the same names, uploaded by every deploy (below).
 
 | Name | Notes |
 |---|---|
@@ -13,6 +13,8 @@ Declared in `cloudflare.config.ts` under `worker.env`. Local values go in `.env`
 | `TELEGRAM_WEBHOOK_SECRET` | 1 to 256 characters of `A-Z a-z 0-9 _ -`; Telegram echoes it in `X-Telegram-Bot-Api-Secret-Token`; empty rejects every webhook call |
 | `TELEGRAM_CHAT_ID` | the private chat that gets the prices (a number) |
 | `TELEGRAM_GROUP_ID` | the group/channel: `@name` for a public one, `-100…` for a private one; `disabled` turns the group off |
+| `NOTIFY_API_KEY` | base-hono-buzz's `NOTIFY_API_KEY`: every message is sent through buzz's `POST /notify/telegram/messages`, so without it nothing is sent (503 `NOT_CONFIGURED`). The same repository secret serves the deploy report. Buzz must be deployed with that route |
+| `BUZZ_URL` | `bindings.text('https://buzz.tranquthien.workers.dev')`: the buzz notifier. Not a secret; change it in `cloudflare.config.ts` (`.env` sets only the local value) |
 | `SWAGGER_ENABLED` | `true` turns on `/docs` and `/docs-json`; keep `false` in production unless needed |
 | `SWAGGER_USER`, `SWAGGER_PASSWORD` | Basic auth for the docs off localhost; set any value even while the docs are off |
 | `PRICES` | `bindings.kv()`: the latest prices per provider (`latest:<provider>`), for the price changes. Not a secret and not in `.env`: `cf dev` uses a local namespace, and the first `cf deploy` provisions the namespace for the Worker (the "Edit Cloudflare Workers" token template includes Workers KV edit). Holds only public prices; a key is written only when one of its prices moved |
@@ -52,7 +54,7 @@ curl "$WORKER_URL/telegram/webhook-info" -H "Authorization: Bearer $API_KEY"
 
 1. `verify` ("Typecheck, test and build"): checks the tagged commit is on main, installs with `pnpm install --frozen-lockfile`, runs `pnpm typecheck`, `pnpm test` and `pnpm build`, and uploads the build (`.cloudflare/output`).
 2. `deploy` ("Deploy to Cloudflare", environment `production`, linked to `https://goldping.tranquthien.workers.dev`): downloads that build, runs "Check deploy secrets" (fails with an error naming each missing secret), dry-runs with `cf deploy --prebuilt --dry-run`, then deploys with `cf deploy --prebuilt --secrets-file .github/worker-secrets.env`, which uploads the Worker's secrets with the new version. What was tested is exactly what ships.
-3. `notify`: calls `base-hono-buzz`'s reusable workflow (`trquth/base-hono-buzz/.github/workflows/notify.yml@main`), which posts the result to `POST /notify/telegram/build` on `https://buzz.tranquthien.workers.dev` with the repository secret `NOTIFY_API_KEY` (buzz's key). It never fails the run and is skipped quietly while that secret is unset. The buzz repository must let this one call its workflows (public, or Settings → Actions → Access shared with this repository).
+3. `notify`: calls `base-hono-buzz`'s reusable workflow (`trquth/base-hono-buzz/.github/workflows/notify.yml@main`), which posts the result to `POST /notify/telegram/build` on `https://buzz.tranquthien.workers.dev` with the repository secret `NOTIFY_API_KEY` (buzz's key). It never fails the run and is skipped quietly while that secret is unset (the deploy itself now requires it: the Worker sends messages with it). The buzz repository must let this one call its workflows (public, or Settings → Actions → Access shared with this repository).
 
 Only GitHub's `actions/*` and `pnpm/action-setup` are used, none of them gets a secret, and the Cloudflare credentials and Worker secrets reach only the secrets check and the deploy step. `test/workflow/deploy.spec.ts` checks all of this.
 
@@ -61,7 +63,7 @@ Only GitHub's `actions/*` and `pnpm/action-setup` are used, none of them gets a 
 **One-time setup**
 
 1. Create a Cloudflare API token with **Edit Cloudflare Workers**, scoped to this account.
-2. Add these repository secrets (Settings → Secrets and variables → Actions → New repository secret). The first ten are required; the deploy stops before shipping and names any that is missing. GitHub secrets cannot be empty, so an optional one is `disabled`.
+2. Add these repository secrets (Settings → Secrets and variables → Actions → New repository secret). The first eleven are required; the deploy stops before shipping and names any that is missing. GitHub secrets cannot be empty, so an optional one is `disabled`.
 
    | Repository secret | Value |
    |---|---|
@@ -72,9 +74,9 @@ Only GitHub's `actions/*` and `pnpm/action-setup` are used, none of them gets a 
    | `TELEGRAM_WEBHOOK_SECRET` | `A-Z a-z 0-9 _ -`, 1 to 256 characters |
    | `TELEGRAM_CHAT_ID` | the private chat id |
    | `TELEGRAM_GROUP_ID` | `@name`, `-100…`, or `disabled` |
+   | `NOTIFY_API_KEY` | buzz's `NOTIFY_API_KEY`: the Worker sends every message through buzz, and the deploy reports use it too |
       | `SWAGGER_ENABLED` | `false` (or `true`) |
    | `SWAGGER_USER`, `SWAGGER_PASSWORD` | any value; a strong password if the docs are on |
-   | `NOTIFY_API_KEY` (optional) | buzz's `NOTIFY_API_KEY`, to get deploy reports |
 
 3. Push a version tag (`pnpm release`) or run the workflow by hand: the first deploy creates the Worker with its secrets. Then run `pnpm webhook` to activate the Telegram webhook (above).
 4. Optional: to require an approval before each deploy, add required reviewers to the `production` environment (Settings → Environments).

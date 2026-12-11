@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 # Gold Ping
 
-A Hono app on Cloudflare Workers, converted from the Google Apps Script project `gold-prices`. It fetches Vietnam gold prices (Mi Hong, SJC, PNJ, DOJI), keeps the latest ones in Workers KV to show how each moved, and sends them to Telegram: on a daily cron, on demand through an API (also called on a schedule by the Google Apps Script in `gas/`, which `.github/workflows/gas.yml` pushes with clasp when started by `pnpm gas:push`), and when someone presses a button of the bot's menu (Telegram webhook). Structure and tooling follow `base-hono-buzz`.
+A Hono app on Cloudflare Workers, converted from the Google Apps Script project `gold-prices`. It fetches Vietnam gold prices (Mi Hong, SJC, PNJ, DOJI), keeps the latest ones in Workers KV to show how each moved, and sends them to Telegram through the buzz notifier (base-hono-buzz, `POST /notify/telegram/messages`): on a daily cron, on demand through an API (also called on a schedule by the Google Apps Script in `gas/`, which `.github/workflows/gas.yml` pushes with clasp when started by `pnpm gas:push`), and when someone presses a button of the bot's menu (Telegram webhook). Structure and tooling follow `base-hono-buzz`.
 
 @docs/README.md
 @docs/architecture.md

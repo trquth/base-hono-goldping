@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppError } from '../../src/common/http/error-code.ts'
-import { answerCallbackQuery, escapeHtml, getWebhookInfo, sendMessage, setWebhook } from '../../src/lib/telegram.ts'
+import { answerCallbackQuery, escapeHtml, getWebhookInfo, setWebhook } from '../../src/lib/telegram.ts'
 import { json, mockFetch } from '../helpers.ts'
 
 const creds = { botToken: '123456:SECRET-TOKEN' }
@@ -16,31 +16,10 @@ describe('escapeHtml', () => {
   })
 })
 
-describe('sendMessage', () => {
-  it('posts HTML to the chat with previews off and no keyboard by default', async () => {
-    const fetch = mockFetch({ '/sendMessage': () => json({ ok: true }) })
-    await sendMessage(creds, '-1001', '<b>hi</b>')
-    const [url, init] = fetch.mock.calls[0]!
-    expect(String(url)).toBe('https://api.telegram.org/bot123456:SECRET-TOKEN/sendMessage')
-    expect(JSON.parse(String(init!.body))).toEqual({
-      chat_id: '-1001',
-      text: '<b>hi</b>',
-      parse_mode: 'HTML',
-      disable_web_page_preview: true
-    })
-  })
-
-  it('sends one row of inline buttons', async () => {
-    const fetch = mockFetch({ '/sendMessage': () => json({ ok: true }) })
-    await sendMessage(creds, '1', 'menu', [{ text: 'SJC', data: 'SJC' }])
-    expect(JSON.parse(String(fetch.mock.calls[0]![1]!.body)).reply_markup).toEqual({
-      inline_keyboard: [[{ text: 'SJC', callback_data: 'SJC' }]]
-    })
-  })
-
+describe('Telegram failures', () => {
   it('maps a failure to TELEGRAM_ERROR without the token, with retry-after on 429', async () => {
-    mockFetch({ '/sendMessage': () => json({ ok: false, error_code: 429, parameters: { retry_after: 7 } }, 429) })
-    const error = (await sendMessage(creds, '1', 'x').catch((e) => e)) as AppError
+    mockFetch({ '/answerCallbackQuery': () => json({ ok: false, error_code: 429, parameters: { retry_after: 7 } }, 429) })
+    const error = (await answerCallbackQuery(creds, 'cb').catch((e: unknown) => e)) as AppError
     expect(error).toBeInstanceOf(AppError)
     expect(error.code).toBe('TELEGRAM_ERROR')
     expect(error.extra).toEqual({ retryAfterSeconds: 7 })
@@ -49,9 +28,9 @@ describe('sendMessage', () => {
 
   it('maps a network failure to TELEGRAM_ERROR', async () => {
     vi.stubGlobal('fetch', async () => {
-      throw new TypeError('connect failed for https://api.telegram.org/bot123456:SECRET-TOKEN/sendMessage')
+      throw new TypeError('connect failed for https://api.telegram.org/bot123456:SECRET-TOKEN/answerCallbackQuery')
     })
-    const error = (await sendMessage(creds, '1', 'x').catch((e) => e)) as AppError
+    const error = (await answerCallbackQuery(creds, 'cb').catch((e: unknown) => e)) as AppError
     expect(error.code).toBe('TELEGRAM_ERROR')
     expect(error.message).not.toContain('SECRET-TOKEN')
   })

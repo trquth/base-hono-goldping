@@ -8,7 +8,9 @@ import { SjcGoldPriceRepository } from '../../repositories/sjc-gold-price.reposi
 import { TelegramNotificationRepository } from '../../repositories/telegram-notification.repository.ts'
 import { TelegramApiWebhookRepository, type TelegramWebhookRepository } from '../../repositories/telegram-webhook.repository.ts'
 
-type NotifierEnv = Partial<Pick<Env, 'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_CHAT_ID' | 'TELEGRAM_GROUP_ID'>>
+type NotifierEnv = Partial<
+  Pick<Env, 'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_CHAT_ID' | 'TELEGRAM_GROUP_ID' | 'NOTIFY_API_KEY' | 'BUZZ_URL'>
+>
 type WebhookEnv = Partial<Pick<Env, 'TELEGRAM_BOT_TOKEN' | 'TELEGRAM_WEBHOOK_SECRET'>>
 
 /** Required bindings cannot be left unset, so a blank value or the placeholder `disabled` means "off". */
@@ -27,13 +29,23 @@ export function createGoldPrices(): GoldPriceRepository[] {
   ]
 }
 
-/** One repository per configured destination: the private chat, and the group when its id is set. */
+const DEFAULT_BUZZ_URL = 'https://buzz.tranquthien.workers.dev'
+
+/**
+ * One repository per configured destination: the private chat, and the group when its id is set. Messages are sent
+ * through buzz, so none is configured without the bot token and buzz's NOTIFY_API_KEY.
+ */
 export function createNotifiers(env: NotifierEnv): NotificationRepository[] {
   const notifiers: NotificationRepository[] = []
-  if (!isSet(env.TELEGRAM_BOT_TOKEN)) return notifiers
+  if (!isSet(env.TELEGRAM_BOT_TOKEN) || !isSet(env.NOTIFY_API_KEY)) return notifiers
   const credentials = { botToken: env.TELEGRAM_BOT_TOKEN }
-  if (isSet(env.TELEGRAM_CHAT_ID)) notifiers.push(new TelegramNotificationRepository('chat', credentials, env.TELEGRAM_CHAT_ID))
-  if (isSet(env.TELEGRAM_GROUP_ID)) notifiers.push(new TelegramNotificationRepository('group', credentials, env.TELEGRAM_GROUP_ID))
+  const buzz = { baseUrl: isSet(env.BUZZ_URL) ? env.BUZZ_URL.trim() : DEFAULT_BUZZ_URL, apiKey: env.NOTIFY_API_KEY }
+  if (isSet(env.TELEGRAM_CHAT_ID)) {
+    notifiers.push(new TelegramNotificationRepository('chat', credentials, env.TELEGRAM_CHAT_ID, buzz))
+  }
+  if (isSet(env.TELEGRAM_GROUP_ID)) {
+    notifiers.push(new TelegramNotificationRepository('group', credentials, env.TELEGRAM_GROUP_ID, buzz))
+  }
   return notifiers
 }
 

@@ -8,7 +8,7 @@ describe('isSet', () => {
 })
 
 describe('createNotifiers', () => {
-  const base = { TELEGRAM_BOT_TOKEN: '1:t', TELEGRAM_CHAT_ID: '10', TELEGRAM_GROUP_ID: '@group' }
+  const base = { TELEGRAM_BOT_TOKEN: '1:t', TELEGRAM_CHAT_ID: '10', TELEGRAM_GROUP_ID: '@group', NOTIFY_API_KEY: 'buzz-key' }
 
   it('builds the chat and the group', () => {
     expect(createNotifiers(base).map((n) => n.target)).toEqual(['chat', 'group'])
@@ -17,6 +17,11 @@ describe('createNotifiers', () => {
   it('leaves out a destination set to disabled, and everything without a bot token', () => {
     expect(createNotifiers({ ...base, TELEGRAM_GROUP_ID: 'disabled' }).map((n) => n.target)).toEqual(['chat'])
     expect(createNotifiers({ ...base, TELEGRAM_BOT_TOKEN: '' })).toEqual([])
+  })
+
+  it('builds nothing without the buzz key, since every message goes through buzz', () => {
+    expect(createNotifiers({ ...base, NOTIFY_API_KEY: 'disabled' })).toEqual([])
+    expect(createNotifiers({ ...base, NOTIFY_API_KEY: '' })).toEqual([])
   })
 })
 

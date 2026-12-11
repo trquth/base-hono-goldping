@@ -97,7 +97,7 @@ describe('deploy workflow: jobs', () => {
   it('the secrets check names each missing secret and fails', () => {
     const step = deploySteps.find((s) => s.name === CHECK_STEP)
     // Every deploy secret, named as the GitHub secret to add (the same name cf and the Worker read).
-    expect(WORKER_SECRETS.length).toBe(8)
+    expect(WORKER_SECRETS.length).toBe(9)
     for (const name of DEPLOY_SECRETS) {
       expect(runOf(step)).toContain(`[ -n "$${name}" ] || missing="$missing ${name}"`)
     }
@@ -218,9 +218,11 @@ describe('deploy workflow: report', () => {
     expect(notify.secrets.NOTIFY_API_KEY).toBe('${{ secrets.NOTIFY_API_KEY }}')
   })
 
-  it('does not require the notifier key to deploy', () => {
-    expect(runOf(deploySteps.find((s) => s.name === CHECK_STEP))).not.toContain('NOTIFY')
-    expect(DEPLOY_SECRETS).not.toContain('NOTIFY_API_KEY')
+  it('requires the notifier key to deploy: the Worker sends every message through buzz with it', () => {
+    expect(runOf(deploySteps.find((s) => s.name === CHECK_STEP))).toContain(
+      '[ -n "$NOTIFY_API_KEY" ] || missing="$missing NOTIFY_API_KEY"'
+    )
+    expect(WORKER_SECRETS).toContain('NOTIFY_API_KEY')
   })
 })
 

@@ -171,6 +171,22 @@ describe('POST /notify', () => {
     expect((await read(res)).error.code).toBe('NOT_CONFIGURED')
   })
 
+  it('answers 503 NOT_CONFIGURED for the chat when the buzz key is disabled', async () => {
+    const app = createApp({ prices: [new InMemoryGoldPriceRepository('sjc', board('sjc'))] })
+    const configured = { ...env, TELEGRAM_BOT_TOKEN: '1:t', TELEGRAM_CHAT_ID: '10', NOTIFY_API_KEY: 'disabled' } as Env
+    const res = await app.request(
+      '/notify',
+      {
+        method: 'POST',
+        body: JSON.stringify({ target: 'chat' }),
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${KEY}` }
+      },
+      configured
+    )
+    expect(res.status).toBe(503)
+    expect((await read(res)).error).toMatchObject({ code: 'NOT_CONFIGURED', message: 'Telegram chat is not configured.' })
+  })
+
   it('answers 422 for an invalid body', async () => {
     const { post } = setup()
     for (const body of [{ target: 'everyone' }, { providers: [] }, { providers: ['gold'] }]) {
