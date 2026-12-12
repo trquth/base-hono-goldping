@@ -125,7 +125,7 @@ A value changed by hand on the Worker is replaced at the next deploy, so change 
 
 ## ⏲️ Scheduled pushes from Google Apps Script
 
-Besides the Worker's 08:00 cron, `gas/` holds a Google Apps Script project that calls `POST /notify` (`{"target":"chat"}`) at 11:00, 14:00 and 17:00 Vietnam time (`HOURS` in `gas/Code.gs`). The key lives in its Script Properties, never in the code. Setup: [gas/README.md](gas/README.md) (paste `Code.gs` and `appsscript.json`, set `API_KEY`, run `checkSetup`, then `installTriggers`). After that, `pnpm gas:push` runs `.github/workflows/gas.yml`, which writes the project version into `Code.gs` and pushes `gas/` to Apps Script with clasp (secret `CLASPRC_JSON`, variable `GAS_SCRIPT_ID`).
+Besides the Worker's 08:00 cron, `gas/` holds a Google Apps Script project that calls `POST /notify` (`{"target":"chat"}`) at 07:00, 13:30 and 20:00 Vietnam time (`SCHEDULE` in `gas/Code.gs`). The key lives in its Script Properties, never in the code. Setup: [gas/README.md](gas/README.md) (paste `Code.gs` and `appsscript.json`, set `API_KEY`, run `checkSetup`, then `installTriggers`). After that, `pnpm gas:push` runs `.github/workflows/gas.yml`, which writes the project version into `Code.gs` and pushes `gas/` to Apps Script with clasp (secret `CLASPRC_JSON`, variable `GAS_SCRIPT_ID`).
 
 ## 🧰 Commands
 

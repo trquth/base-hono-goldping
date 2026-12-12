@@ -2,7 +2,7 @@
  * Gold Ping scheduler (Google Apps Script).
  *
  * Calls the Worker's POST /notify on a schedule, which sends one Telegram message with every board and the menu
- * buttons to the private chat. The Worker's own cron already sends at 08:00 Vietnam time, so 8 is left out of HOURS.
+ * buttons to the private chat. The Worker's own cron already sends at 08:00 Vietnam time, so 8:00 is left out of SCHEDULE.
  *
  * Setup (see gas/README.md):
  *   1. Project Settings → Script Properties: API_KEY (required, the Worker's API_KEY = the GitHub secret API_KEY),
@@ -12,8 +12,15 @@
  * Secrets live in Script Properties only: never write the key in this file, and never log it.
  */
 
-/** Whole hours (0-23, Vietnam time) at which to push. One daily trigger per hour; each fires within that hour. */
-var HOURS = [11, 14, 17];
+/**
+ * Times (Vietnam time) at which to push: 07:00, 13:30 and 20:00. One daily trigger each. Apps Script fires a trigger
+ * "near" its minute (within about 15 minutes after it), so 13:30 means 13:30 to 13:45.
+ */
+var SCHEDULE = [
+  { hour: 7, minute: 0 },
+  { hour: 13, minute: 30 },
+  { hour: 20, minute: 0 }
+];
 
 /** Where /notify sends: 'chat' (TELEGRAM_CHAT_ID) or 'group' (TELEGRAM_GROUP_ID), fixed by the Worker. */
 var TARGET = 'chat';
@@ -40,13 +47,16 @@ function pushPrices() {
   throw new Error(message);
 }
 
-/** Run once by hand: one daily trigger per hour in HOURS. Removes this project's old pushPrices triggers first. */
+/** Run once by hand: one daily trigger per entry of SCHEDULE. Removes this project's old pushPrices triggers first. */
 function installTriggers() {
   removeTriggers();
-  HOURS.forEach(function (hour) {
-    ScriptApp.newTrigger(HANDLER).timeBased().everyDays(1).atHour(hour).inTimezone(TIME_ZONE).create();
+  SCHEDULE.forEach(function (time) {
+    ScriptApp.newTrigger(HANDLER).timeBased().everyDays(1).atHour(time.hour).nearMinute(time.minute).inTimezone(TIME_ZONE).create();
   });
-  Logger.log('Installed ' + HOURS.length + ' daily triggers for ' + HANDLER + ' at ' + HOURS.join(', ') + ' h (' + TIME_ZONE + ').');
+  var times = SCHEDULE.map(function (time) {
+    return pad_(time.hour) + ':' + pad_(time.minute);
+  });
+  Logger.log('Installed ' + SCHEDULE.length + ' daily triggers for ' + HANDLER + ' at ' + times.join(', ') + ' (' + TIME_ZONE + ').');
 }
 
 /** Deletes every pushPrices trigger of this project. */
@@ -105,6 +115,10 @@ function apiKey_() {
 function workerUrl_() {
   var url = PropertiesService.getScriptProperties().getProperty('WORKER_URL') || DEFAULT_WORKER_URL;
   return url.trim().replace(/\/+$/, '');
+}
+
+function pad_(n) {
+  return (n < 10 ? '0' : '') + n;
 }
 
 function parseJson_(text) {

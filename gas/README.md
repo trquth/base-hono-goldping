@@ -9,7 +9,7 @@ Pushes the gold prices to Telegram several times a day by calling the Worker's `
 
 ## Schedule
 
-`HOURS = [11, 14, 17]` in `Code.gs`: one daily trigger per hour, Vietnam time. Apps Script runs an hourly trigger at some minute within that hour (not exactly on the hour). Keep `8` out of the list while the Worker's cron (`0 1 * * *` = 08:00) runs, or that push is sent twice. To change the hours, edit `HOURS` and run `installTriggers` again (it replaces the old triggers).
+`SCHEDULE` in `Code.gs` (default `{hour: 7, minute: 0}`, `{hour: 13, minute: 30}`, `{hour: 20, minute: 0}`): one daily trigger per entry, Vietnam time. Apps Script fires a trigger "near" its minute (within about 15 minutes after it), so 13:30 runs between 13:30 and 13:45. Keep 08:00 out of the list while the Worker's cron (`0 1 * * *` = 08:00) runs, or that push is sent twice. To change the times, edit `SCHEDULE` and run `installTriggers` again (it replaces the old triggers).
 
 ## Setup
 
