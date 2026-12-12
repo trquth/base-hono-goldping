@@ -51,6 +51,8 @@ or Actions → Push Apps Script → Run workflow. It pushes what is on `origin/m
 
 4. Run `pnpm gas:push` once, then run `installTriggers` in the editor if not done yet.
 
+`.env.example` lists `GAS_SCRIPT_ID` and `CLASPRC_JSON` as a local reference only: they are not Worker bindings and the workflow reads them from GitHub, never from `.env`.
+
 The workflow writes the credentials owner-only, never prints them and removes them at the end; `gas/.clasp.json` is generated from `GAS_SCRIPT_ID` (gitignored) and `gas/.claspignore` keeps this README out of the push. If the run stops with "Missing: GAS_SCRIPT_ID", the ID is under an Environment or has another name: add it on the repository's Actions page, named exactly `GAS_SCRIPT_ID`. If the push fails with an authentication error, the refresh token expired or was revoked: run `clasp login` again and update `CLASPRC_JSON`.
 
 ## Using an existing project (e.g. Gold Price Daily)
